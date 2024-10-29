@@ -44,4 +44,7 @@ library Commands {
     uint256 constant STABLE_SWAP_EXACT_IN = 0x22;
     uint256 constant STABLE_SWAP_EXACT_OUT = 0x23;
     // COMMAND_PLACEHOLDER = 0x24 -> 0x3f
+
+    uint256 constant RECORD_BALANCE = 0x30;
+    uint256 constant REFERRAL = 0x31;
 }

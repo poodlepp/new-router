@@ -7,6 +7,7 @@ import {IV3NonfungiblePositionManager} from
 import {IPositionManager} from "pancake-v4-periphery/src/interfaces/IPositionManager.sol";
 import {ERC20} from "solmate/src/tokens/ERC20.sol";
 import {IWETH9} from "../interfaces/IWETH9.sol";
+import {FeeAllocation} from "../FeeAllocation.sol";
 
 struct RouterParameters {
     // Payment parameters
@@ -28,6 +29,7 @@ struct RouterParameters {
     address v3NFTPositionManager;
     address v4ClPositionManager;
     address v4BinPositionManager;
+    address feeAllocation;
 }
 
 /// @title Router Immutable Storage contract
@@ -63,6 +65,8 @@ contract RouterImmutables {
     /// @dev v4 BinPositionManager address
     IPositionManager public immutable V4_BIN_POSITION_MANAGER;
 
+    FeeAllocation internal immutable FEE_ALLOCATION;
+
     constructor(RouterParameters memory params) {
         PERMIT2 = IPermit2(params.permit2);
         WETH9 = IWETH9(params.weth9);
@@ -74,5 +78,6 @@ contract RouterImmutables {
         V3_POSITION_MANAGER = IV3NonfungiblePositionManager(params.v3NFTPositionManager);
         V4_CL_POSITION_MANAGER = IPositionManager(params.v4ClPositionManager);
         V4_BIN_POSITION_MANAGER = IPositionManager(params.v4BinPositionManager);
+        FEE_ALLOCATION = FeeAllocation(payable(params.feeAllocation));
     }
 }

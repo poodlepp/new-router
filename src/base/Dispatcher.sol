@@ -8,6 +8,7 @@ import {StableSwapRouter} from "../modules/pancakeswap/StableSwapRouter.sol";
 import {Payments} from "../modules/Payments.sol";
 import {RouterImmutables} from "../base/RouterImmutables.sol";
 import {V3ToV4Migrator} from "../modules/V3ToV4Migrator.sol";
+import {FeeManager} from "../modules/FeeManager.sol";
 import {BytesLib} from "../libraries/BytesLib.sol";
 import {Commands} from "../libraries/Commands.sol";
 import {Lock} from "./Lock.sol";
@@ -27,6 +28,7 @@ abstract contract Dispatcher is
     StableSwapRouter,
     V4SwapRouter,
     V3ToV4Migrator,
+    FeeManager,
     Lock
 {
     using BytesLib for bytes;
@@ -268,53 +270,53 @@ abstract contract Dispatcher is
                     _executeActions(inputs);
                     return (success, output);
                     // This contract MUST be approved to spend the token since its going to be doing the call on the position manager
-                } else if (command == Commands.V3_POSITION_MANAGER_PERMIT) {
-                    bytes4 selector;
-                    assembly {
-                        selector := calldataload(inputs.offset)
-                    }
-                    if (selector != IERC721Permit.permit.selector) {
-                        revert InvalidAction(selector);
-                    }
+                    // } else if (command == Commands.V3_POSITION_MANAGER_PERMIT) {
+                    //     bytes4 selector;
+                    //     assembly {
+                    //         selector := calldataload(inputs.offset)
+                    //     }
+                    //     if (selector != IERC721Permit.permit.selector) {
+                    //         revert InvalidAction(selector);
+                    //     }
 
-                    (success, output) = address(V3_POSITION_MANAGER).call(inputs);
-                    return (success, output);
-                } else if (command == Commands.V3_POSITION_MANAGER_CALL) {
-                    bytes4 selector;
-                    assembly {
-                        selector := calldataload(inputs.offset)
-                    }
-                    if (!isValidAction(selector)) {
-                        revert InvalidAction(selector);
-                    }
+                    //     (success, output) = address(V3_POSITION_MANAGER).call(inputs);
+                    //     return (success, output);
+                    // } else if (command == Commands.V3_POSITION_MANAGER_CALL) {
+                    //     bytes4 selector;
+                    //     assembly {
+                    //         selector := calldataload(inputs.offset)
+                    //     }
+                    //     if (!isValidAction(selector)) {
+                    //         revert InvalidAction(selector);
+                    //     }
 
-                    uint256 tokenId;
-                    assembly {
-                        // tokenId is always the first parameter in the valid actions
-                        tokenId := calldataload(add(inputs.offset, 0x04))
-                    }
+                    //     uint256 tokenId;
+                    //     assembly {
+                    //         // tokenId is always the first parameter in the valid actions
+                    //         tokenId := calldataload(add(inputs.offset, 0x04))
+                    //     }
 
-                    // If any other address that is not the owner wants to call this function, it also needs to be approved (in addition to this contract)
-                    // This can be done in 2 ways:
-                    //    1. This contract is permitted for the specific token and the caller is approved for ALL of the owner's tokens
-                    //    2. This contract is permitted for ALL of the owner's tokens and the caller is permitted for the specific token
-                    if (!isAuthorizedForToken(msgSender(), tokenId)) {
-                        revert NotAuthorizedForToken(tokenId);
-                    }
+                    //     // If any other address that is not the owner wants to call this function, it also needs to be approved (in addition to this contract)
+                    //     // This can be done in 2 ways:
+                    //     //    1. This contract is permitted for the specific token and the caller is approved for ALL of the owner's tokens
+                    //     //    2. This contract is permitted for ALL of the owner's tokens and the caller is permitted for the specific token
+                    //     if (!isAuthorizedForToken(msgSender(), tokenId)) {
+                    //         revert NotAuthorizedForToken(tokenId);
+                    //     }
 
-                    /// @dev ensure there's follow-up action if v3 position's removed token are sent to router contract
-                    (success, output) = address(V3_POSITION_MANAGER).call(inputs);
-                    return (success, output);
-                } else if (command == Commands.V4_CL_POSITION_CALL) {
-                    // should only call modifyLiquidities() with Actions.CL_MINT_POSITION
-                    // do not permit or approve this contract over a v4 position or someone could use this command to decrease, burn, or transfer your position
-                    (success, output) = address(V4_CL_POSITION_MANAGER).call{value: address(this).balance}(inputs);
-                    return (success, output);
-                } else if (command == Commands.V4_BIN_POSITION_CALL) {
-                    // should only call modifyLiquidities() with Actions.BIN_ADD_LIQUIDITY
-                    // do not permit or approve this contract over a v4 position or someone could use this command to decrease, burn, or transfer your position
-                    (success, output) = address(V4_BIN_POSITION_MANAGER).call{value: address(this).balance}(inputs);
-                    return (success, output);
+                    //     /// @dev ensure there's follow-up action if v3 position's removed token are sent to router contract
+                    //     (success, output) = address(V3_POSITION_MANAGER).call(inputs);
+                    //     return (success, output);
+                    // } else if (command == Commands.V4_CL_POSITION_CALL) {
+                    //     // should only call modifyLiquidities() with Actions.CL_MINT_POSITION
+                    //     // do not permit or approve this contract over a v4 position or someone could use this command to decrease, burn, or transfer your position
+                    //     (success, output) = address(V4_CL_POSITION_MANAGER).call{value: address(this).balance}(inputs);
+                    //     return (success, output);
+                    // } else if (command == Commands.V4_BIN_POSITION_CALL) {
+                    //     // should only call modifyLiquidities() with Actions.BIN_ADD_LIQUIDITY
+                    //     // do not permit or approve this contract over a v4 position or someone could use this command to decrease, burn, or transfer your position
+                    //     (success, output) = address(V4_BIN_POSITION_MANAGER).call{value: address(this).balance}(inputs);
+                    //     return (success, output);
                 } else {
                     // placeholder area for commands 0x15-0x20
                     revert InvalidCommandType(command);
@@ -364,6 +366,28 @@ abstract contract Dispatcher is
                 /// @dev structured this way as stack too deep by Yul
                 uint256 amountIn = stableSwapExactOutputAmountIn(amountOut, amountInMax, path, flag);
                 stableSwapExactOutput(map(recipient), amountIn, amountOut, path, flag, payer);
+                return (success, output);
+            } else if (command == Commands.RECORD_BALANCE) {
+                address token;
+                bool payerIsUser;
+                assembly {
+                    token := calldataload(inputs.offset)
+                    payerIsUser := calldataload(add(inputs.offset, 0x20))
+                }
+                address payer = payerIsUser ? msgSender() : address(this);
+                recordBalance(token, payer);
+                return (success, output);
+            } else if (command == Commands.REFERRAL) {
+                bool payerIsUser;
+                address token;
+                uint256 amount;
+                assembly {
+                    payerIsUser := calldataload(inputs.offset)
+                    token := calldataload(add(inputs.offset, 0x20))
+                    amount := calldataload(add(inputs.offset, 0x40))
+                }
+                address payer = payerIsUser ? msgSender() : address(this);
+                feeProcess(payer, token, amount);
                 return (success, output);
             } else {
                 // placeholder area for commands 0x24-0x3f
