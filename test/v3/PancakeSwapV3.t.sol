@@ -48,7 +48,8 @@ abstract contract PancakeSwapV3Test is Test, GasSnapshot {
             v4BinPoolManager: address(0),
             v3NFTPositionManager: address(0),
             v4ClPositionManager: address(0),
-            v4BinPositionManager: address(0)
+            v4BinPositionManager: address(0),
+            feeAllocation: address(0)
         });
         router = new UniversalRouter(params);
 

@@ -132,7 +132,8 @@ contract V3ToV4MigrationNativeTest is BasePancakeSwapV4, OldVersionHelper, BinLi
             v4BinPoolManager: address(binPoolManager),
             v3NFTPositionManager: address(0),
             v4ClPositionManager: address(clPositionManager),
-            v4BinPositionManager: address(binPositionManager)
+            v4BinPositionManager: address(binPositionManager),
+            feeAllocation: address(0)
         });
         router = new UniversalRouter(params);
         _approvePermit2ForCurrency(alice, currency1, address(router), permit2);

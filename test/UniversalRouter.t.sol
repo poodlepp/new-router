@@ -62,7 +62,8 @@ contract UniversalRouterTest is Test, GasSnapshot, Permit2SignatureHelpers, Depl
             v4BinPoolManager: address(0),
             v3NFTPositionManager: address(0),
             v4ClPositionManager: address(0),
-            v4BinPositionManager: address(0)
+            v4BinPositionManager: address(0),
+            feeAllocation: address(0)
         });
         router = new UniversalRouter(params);
         assertEq(router.owner(), address(this));

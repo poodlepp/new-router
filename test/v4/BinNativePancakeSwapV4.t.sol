@@ -79,7 +79,8 @@ contract BinNativePancakeSwapV4Test is BasePancakeSwapV4, BinLiquidityHelper {
             v4BinPoolManager: address(poolManager),
             v3NFTPositionManager: address(0),
             v4ClPositionManager: address(0),
-            v4BinPositionManager: address(positionManager)
+            v4BinPositionManager: address(positionManager),
+            feeAllocation: address(0)
         });
         router = new UniversalRouter(params);
         _approvePermit2ForCurrency(alice, currency1, address(router), permit2);
