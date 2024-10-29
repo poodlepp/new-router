@@ -30,7 +30,8 @@ contract DeployEthSepolia is DeployUniversalRouter {
             v4BinPoolManager: 0x0Ca8430E263A098B998E47e0544C2C82B30CbDB1,
             v3NFTPositionManager: 0x46A15B0b27311cedF172AB29E4f4766fbE7F4364,
             v4ClPositionManager: 0x53C9802F47295979c0E154779eD10fa6af27D7cA,
-            v4BinPositionManager: 0x21015eF9927e06b7Fc19D986A214e449Aa22FF7d
+            v4BinPositionManager: 0x21015eF9927e06b7Fc19D986A214e449Aa22FF7d,
+            feeAllocation: UNSUPPORTED_PROTOCOL
         });
 
         unsupported = 0x6879F5C1AdaDDF29892bf650F9C48350C12795D9;

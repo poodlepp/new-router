@@ -28,7 +28,8 @@ contract DeployLinea is DeployUniversalRouter {
             v4BinPoolManager: UNSUPPORTED_PROTOCOL,
             v3NFTPositionManager: UNSUPPORTED_PROTOCOL,
             v4ClPositionManager: UNSUPPORTED_PROTOCOL,
-            v4BinPositionManager: UNSUPPORTED_PROTOCOL
+            v4BinPositionManager: UNSUPPORTED_PROTOCOL,
+            feeAllocation: UNSUPPORTED_PROTOCOL
         });
 
         unsupported = 0x64D74e1EAAe3176744b5767b93B7Bee39Cf7898F;

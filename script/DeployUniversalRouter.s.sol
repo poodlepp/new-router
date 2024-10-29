@@ -48,7 +48,8 @@ abstract contract DeployUniversalRouter is Script {
             v4BinPoolManager: mapUnsupported(params.v4BinPoolManager),
             v3NFTPositionManager: mapUnsupported(params.v3NFTPositionManager),
             v4ClPositionManager: mapUnsupported(params.v4ClPositionManager),
-            v4BinPositionManager: mapUnsupported(params.v4BinPositionManager)
+            v4BinPositionManager: mapUnsupported(params.v4BinPositionManager),
+            feeAllocation: mapUnsupported(params.feeAllocation)
         });
 
         logParams();
@@ -76,6 +77,7 @@ abstract contract DeployUniversalRouter is Script {
         console2.log("v3NFTPositionManager:", params.v3NFTPositionManager);
         console2.log("v4ClPositionManager:", params.v4ClPositionManager);
         console2.log("v4BinPositionManager:", params.v4BinPositionManager);
+        console2.log("feeAllocation:", params.feeAllocation);
     }
 
     function mapUnsupported(address protocol) internal view returns (address) {

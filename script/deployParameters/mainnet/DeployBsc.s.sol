@@ -28,7 +28,8 @@ contract DeployBsc is DeployUniversalRouter {
             v4BinPoolManager: UNSUPPORTED_PROTOCOL,
             v3NFTPositionManager: UNSUPPORTED_PROTOCOL,
             v4ClPositionManager: UNSUPPORTED_PROTOCOL,
-            v4BinPositionManager: UNSUPPORTED_PROTOCOL
+            v4BinPositionManager: UNSUPPORTED_PROTOCOL,
+            feeAllocation: UNSUPPORTED_PROTOCOL
         });
 
         unsupported = 0x2979d1ea8f04C60423eb7735Cc3ed1BF74b565b8;

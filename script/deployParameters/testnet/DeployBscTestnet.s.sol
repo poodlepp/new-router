@@ -29,7 +29,8 @@ contract DeployBscTestnet is DeployUniversalRouter {
             v4BinPoolManager: 0x1DF0be383e9d17DA4448E57712849aBE5b3Fa33b,
             v3NFTPositionManager: 0x427bF5b37357632377eCbEC9de3626C71A5396c1,
             v4ClPositionManager: 0x095bd2cf90ef113aa8c53904cE54C17f4583046d,
-            v4BinPositionManager: 0x26008c91a2D47147d6739db3fFd3598A27da859d
+            v4BinPositionManager: 0x26008c91a2D47147d6739db3fFd3598A27da859d,
+            feeAllocation: UNSUPPORTED_PROTOCOL
         });
 
         unsupported = 0xe4da88F38C11C1450c720b8aDeDd94956610a4e5;

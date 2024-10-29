@@ -28,7 +28,8 @@ contract DeployEth is DeployUniversalRouter {
             v4BinPoolManager: UNSUPPORTED_PROTOCOL,
             v3NFTPositionManager: UNSUPPORTED_PROTOCOL,
             v4ClPositionManager: UNSUPPORTED_PROTOCOL,
-            v4BinPositionManager: UNSUPPORTED_PROTOCOL
+            v4BinPositionManager: UNSUPPORTED_PROTOCOL,
+            feeAllocation: UNSUPPORTED_PROTOCOL
         });
 
         unsupported = 0x5C19Add791a23C55be09fAB1db73bFd5fa80C2b0;

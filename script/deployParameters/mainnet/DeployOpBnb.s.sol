@@ -28,7 +28,8 @@ contract DeployOpbnb is DeployUniversalRouter {
             v4BinPoolManager: UNSUPPORTED_PROTOCOL,
             v3NFTPositionManager: UNSUPPORTED_PROTOCOL,
             v4ClPositionManager: UNSUPPORTED_PROTOCOL,
-            v4BinPositionManager: UNSUPPORTED_PROTOCOL
+            v4BinPositionManager: UNSUPPORTED_PROTOCOL,
+            feeAllocation: UNSUPPORTED_PROTOCOL
         });
 
         unsupported = 0xFE6508f0015C778Bdcc1fB5465bA5ebE224C9912;
