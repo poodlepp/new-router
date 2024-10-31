@@ -29,6 +29,10 @@ contract FeeAllocation is FeeSummary {
 
     //token->address->balance
     mapping(address => mapping(address => uint256)) public balances;
+    // 分配，提取，奖励
+    mapping(address => uint256) public rewardPool;
+    // 用户奖励
+    mapping(address => mapping(address => uint256)) public rewardBalances;
 
     event FeeArrived(address indexed trader, address indexed token, uint256 indexed allFee, bytes details);
     event AllocationBonus(uint256 indexed plan_id, uint256 allBonus, uint256 items);
@@ -92,11 +96,14 @@ contract FeeAllocation is FeeSummary {
         }
     }
 
-    function configToken(address token, uint256 bip, uint256 sys_point, uint256 parent_point, uint256 maxLevel)
-        external
-        onlyOwner
-        returns (bool success)
-    {
+    function configToken(
+        address token,
+        uint256 bip,
+        uint256 sys_point,
+        uint256 parent_point,
+        uint256 maxLevel,
+        address priceFeed
+    ) external onlyOwner returns (bool success) {
         if (bips[token] == 0) {
             tokens.push(token);
         }
@@ -104,6 +111,9 @@ contract FeeAllocation is FeeSummary {
         sys_points[token] = sys_point;
         parent_points[token] = parent_point;
         maxLevels[token] = maxLevel;
+        if (priceFeed != address(0)) {
+            configFeed(token, priceFeed);
+        }
         return true;
     }
 
@@ -124,7 +134,7 @@ contract FeeAllocation is FeeSummary {
         return true;
     }
 
-    function allocateBonus(address[] memory ranks) internal override {
+    function allocateBonus(address[] memory ranks, Plan storage plan) internal override {
         //todo
         // emit AllocationBonus
     }

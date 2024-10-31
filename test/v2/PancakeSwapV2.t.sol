@@ -27,7 +27,7 @@ abstract contract PancakeSwapV2Test is Test, GasSnapshot {
 
     function setUp() public {
         // BSC: May-09-2024 03:05:23 AM +UTC
-        vm.createSelectFork(vm.envString("FORK_URL"), 38560000);
+        vm.createSelectFork(vm.envString("FORK_URL"), 43588389);
         setUpTokens();
 
         RouterParameters memory params = RouterParameters({

@@ -11,6 +11,7 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 
 abstract contract FeeSummary is Ownable {
     error FeeSummary_EndTimeOfPlanIsNotIllegal();
+    error FeeSummary_PlanSizeIllegal(uint256 size);
     error FeeSummary_CurrentPlanNotFinished();
     error FeeSummary_PlanStatusIllegal();
     error FeeSummary_PlanCantDisabled();
@@ -30,6 +31,9 @@ abstract contract FeeSummary is Ownable {
         uint256 plan_id;
         uint256 startTime;
         uint256 endTime;
+        uint256 size;
+        bytes points;
+        address token;
         //待开启，失效，执行中，已结束
         StatusSet status;
     }
@@ -38,6 +42,9 @@ abstract contract FeeSummary is Ownable {
         address prev;
         address next;
     }
+
+    bytes constant DEFAULT_POINTS = hex"120f0c0505050505050502020202020202020202";
+    uint256 constant DEFAULT_SIZE = 20;
 
     // price feed
     mapping(address collateralToken => address priceFeed) private s_priceFeeds;
@@ -57,16 +64,33 @@ abstract contract FeeSummary is Ownable {
     event PlanStarted(uint256 indexed planId);
     event PlanExpired(uint256 indexed planId);
     event PlanDisabled(uint256 indexed planId);
+    event PriceFeedChange(address indexed collateralToken, address indexed priceFeed);
 
     fallback() external payable virtual {}
     receive() external payable virtual {}
 
-    function addPlan(uint256 startTime, uint256 endTime) external onlyOwner returns (uint256 new_plan_id) {
+    /**
+     * @notice Adds a new plan with the specified parameters.
+     * @param startTime The start time of the plan in Unix timestamp.
+     * @param endTime The end time of the plan in Unix timestamp.
+     * @param size The size or amount associated with the plan.
+     * @param points The points data associated with the plan, provided as calldata.
+     * @param token The address of the token associated with the plan.
+     */
+    function addPlan(uint256 startTime, uint256 endTime, uint256 size, bytes calldata points, address token)
+        external
+        onlyOwner
+        returns (uint256 new_plan_id)
+    {
         if (endTime <= block.timestamp) {
             revert FeeSummary_EndTimeOfPlanIsNotIllegal();
         }
+        if (size < 1 || size > 50) {
+            revert FeeSummary_PlanSizeIllegal(size);
+        }
         new_plan_id = s_newest_plan_id + 1;
-        Plan memory plan = Plan(new_plan_id, startTime, endTime, StatusSet.Waiting);
+
+        Plan memory plan = Plan(new_plan_id, startTime, endTime, size, points, token, StatusSet.Waiting);
         plans[new_plan_id] = plan;
         emit PlanAdded(new_plan_id, startTime, endTime);
     }
@@ -130,11 +154,16 @@ abstract contract FeeSummary is Ownable {
 
     function endPlan() internal {
         address[] memory ranks = getRanking();
-        allocateBonus(ranks);
+        allocateBonus(ranks, plans[s_current_plan_id]);
         clearRanking();
     }
 
-    function allocateBonus(address[] memory ranks) internal virtual;
+    function allocateBonus(address[] memory ranks, Plan storage plan) internal virtual;
+
+    function configFeed(address collateralToken, address priceFeed) internal {
+        s_priceFeeds[collateralToken] = priceFeed;
+        emit PriceFeedChange(collateralToken, priceFeed);
+    }
 
     /**
      * @dev keeper check if the current plan need to be updated

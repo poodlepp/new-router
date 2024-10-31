@@ -16,7 +16,7 @@ import {Constants} from "../../src/libraries/Constants.sol";
 import {Commands} from "../../src/libraries/Commands.sol";
 import {RouterParameters} from "../../src/base/RouterImmutables.sol";
 
-/// @dev fork test against BSC network at block 38560000
+/// @dev fork test against BSC network at block 43588389
 abstract contract PancakeSwapV3Test is Test, GasSnapshot {
     address constant RECIPIENT = address(10);
     uint256 constant AMOUNT = 1 ether;
@@ -31,7 +31,7 @@ abstract contract PancakeSwapV3Test is Test, GasSnapshot {
 
     function setUp() public {
         // BSC: May-09-2024 03:05:23 AM +UTC
-        vm.createSelectFork(vm.envString("FORK_URL"), 38560000);
+        vm.createSelectFork(vm.envString("FORK_URL"), 43588389);
 
         RouterParameters memory params = RouterParameters({
             permit2: address(PERMIT2),

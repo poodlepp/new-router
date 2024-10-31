@@ -40,9 +40,9 @@ contract DemoReferral is Script {
             address(0xF7adcFbc7202b8BB2488c1c3E0FF93893CB3CC0c), address(0x55d398326f99059fF775485246999027B3197955)
         );
 
-        feeAllocation.configToken(address(0), 1000, 5000, 3000, 3);
+        feeAllocation.configToken(address(0), 1000, 5000, 3000, 3, address(0));
 
-        feeAllocation.addPlan(block.timestamp - 1000000000, block.timestamp + 1000000000);
+        feeAllocation.addPlan(block.timestamp - 1000000000, block.timestamp + 1000000000, 0, bytes(""), address(0));
         feeAllocation.startNewPlan();
 
         params = RouterParameters({

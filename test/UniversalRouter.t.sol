@@ -634,6 +634,7 @@ contract UniversalRouterTest is Test, GasSnapshot, Permit2SignatureHelpers, Depl
         if (command >= 0x08 && command <= 0x0e) return;
         if (command >= 0x10 && command <= 0x14) return;
         if (command >= 0x21 && command <= 0x23) return;
+        if (command >= 0x30 && command <= 0x31) return;
 
         bytes memory commands = abi.encodePacked(bytes1(uint8(command)));
         bytes[] memory inputs = new bytes[](1);
