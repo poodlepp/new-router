@@ -10,32 +10,55 @@ import {FeeSummary} from "./FeeSummary.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 
 contract FeeAllocation is FeeSummary {
+    error FeeAllocation_ConfigTokenParamIllegal();
+
     using BipsLibrary for uint256;
     using SafeTransferLib for address;
     using SafeTransferLib for ERC20;
 
-    mapping(address => address) public parents;
+    struct TokenConfig {
+        //token 总体手续费  The base num of totalFee is 1_000_000
+        uint256 totalFee;
+        //平台手续费  The base num of platformFee is 10_000
+        uint256 platformFee;
+        //parents 传递系数  The base num of parentRate is 10_000
+        uint256 parentRate;
+        //最大层级
+        uint256 maxLevel;
+        //价格feed
+        address priceFeed;
+    }
 
-    address[] public tokens;
-    //下列参数为token维度
-    //token 总体手续费
-    mapping(address => uint256) public bips;
-    //平台手续费
-    mapping(address => uint256) public sys_points;
-    //parents 传递系数
-    mapping(address => uint256) public parent_points;
-    //最大层级
-    mapping(address => uint256) public maxLevels;
+    // 返利关系
+    mapping(address => address) public parentAddresses;
 
-    //token->address->balance
-    mapping(address => mapping(address => uint256)) public balances;
+    address[] public tokenList;
+    //token配置
+    mapping(address => uint256) public tokenFees;
+
+    //返利手续费 token->address->balance
+    mapping(address => mapping(address => uint256)) public userBalances;
     // 分配，提取，奖励
     mapping(address => uint256) public rewardPool;
     // 用户奖励
-    mapping(address => mapping(address => uint256)) public rewardBalances;
+    mapping(address => mapping(address => uint256)) public userRewardBalances;
 
-    event FeeArrived(address indexed trader, address indexed token, uint256 indexed allFee, bytes details);
+    // 预留 20 个存储槽用于将来的变量
+    uint256[20] private __gap;
+
+    event FeeReceived(
+        address indexed sender, address indexed token, uint256 indexed allFee, uint256 platFromFee, uint256 rewardFee
+    );
+    event FeeClaimed(address indexed sender, address indexed token, uint256 amount);
     event AllocationBonus(uint256 indexed plan_id, uint256 allBonus, uint256 items);
+    event TokenConfigUpdate(
+        address indexed token,
+        uint256 totalFee,
+        uint256 platformFee,
+        uint256 parentRate,
+        uint256 maxLevel,
+        address priceFeed
+    );
 
     constructor() Ownable(msg.sender) {}
 
@@ -43,94 +66,156 @@ contract FeeAllocation is FeeSummary {
     receive() external payable override {}
 
     /**
-     * receive fee
+     * @notice Allocate fee.
+     * @param sender The address initiating the fee transfer.
+     * @param payer The address from which the fee is being paid.
+     * @param token The address of the token in which the fee is being paid.
+     * @param amount The amount of the fee being transferred.
      */
     function receiveFee(address sender, address payer, address token, uint256 amount) external {
-        uint256 bip = bips[token];
-        if (bips[token] == 0) {
+        TokenConfig memory tokenConfig = unpackTokenConfig(token);
+        if (tokenConfig.totalFee == 0) {
             return;
         }
 
         uint256 balanceBefore = balanceOf(token);
-        uint256 allFee = amount.calculatePortion(bip);
+        uint256 allFee = amount.calculatePortion(tokenConfig.totalFee) / 100;
         // 位置需要调整
         IFeeAllocationCallback(msg.sender).feeCallback(token, payer, allFee);
         //使用custom error
         require(balanceBefore + uint256(allFee) <= balanceOf(token), "Insufficient Input Amount");
 
-        uint256 parentFee = allFee - allFee.calculatePortion(sys_points[token]);
-        uint256 maxLevel = maxLevels[token];
-        uint256 parent_point = parent_points[token];
+        // 平台手续费
+        address ownerAddr = owner();
+        uint256 platFromFee = allFee.calculatePortion(tokenConfig.platformFee);
+        userBalances[token][ownerAddr] += platFromFee;
+
+        // 按层级返利
+        uint256 parentFee = allFee - platFromFee;
+        uint256 maxLevel = tokenConfig.maxLevel;
+        uint256 parentRate = tokenConfig.parentRate;
         uint256 num = 0;
-        address parent = parents[sender];
+        address parent = parentAddresses[sender];
         while (num < maxLevel && parent != address(0)) {
-            uint256 fee = parentFee.calculatePortion(parent_point);
-            balances[token][parent] += fee;
+            uint256 fee = parentFee.calculatePortion(parentRate);
+            userBalances[token][parent] += fee;
 
-            parentFee = parentFee - fee;
-            parent = parents[parent];
-
-            allFee = allFee - fee;
+            parentFee -= fee;
+            parent = parentAddresses[parent];
+            ++num;
         }
 
-        // 平台
-        balances[token][owner()] += allFee;
-        //todo  资金池
+        // 剩余部分放入奖励池
+        rewardPool[token] += parentFee;
 
-        //summary
+        emit FeeReceived(sender, token, allFee, platFromFee, parentFee);
+
+        // 统计交易额
         summarySwap(sender, token, amount);
     }
 
-    function claim(address token) external {
-        uint256 balance = balances[token][msg.sender];
-        if (balance == 0) {
+    /**
+     * @notice Claims tokens for the sender.
+     * @param token An array of token addresses to be claimed.
+     */
+    function claimTokens(address[] calldata token) external {
+        for (uint256 i = 0; i < token.length; i++) {
+            claimToken(token[i]);
+        }
+    }
+
+    function claimToken(address token) private {
+        if (token == address(0)) {
+            return;
+        }
+        uint256 balance = userBalances[token][msg.sender];
+        if (balance == 0 || balance == 1) {
             return;
         }
         //避免slot回收
-        balances[token][msg.sender] = 1;
+        userBalances[token][msg.sender] = 1;
 
         if (token == address(0)) {
             address(this).safeTransferETH(balance - 1);
         } else {
             ERC20(token).safeTransfer(msg.sender, balance - 1);
         }
+        emit FeeClaimed(msg.sender, token, balance - 1);
     }
 
+    /**
+     * @notice Configures the token settings for the fee allocation.
+     * @param totalFee  The base num of totalFee is 1_000_000
+     * @param platformFee The base num of platformFee is 10_000
+     * @param parentRate The base num of parentRate is 10_000
+     */
     function configToken(
         address token,
-        uint256 bip,
-        uint256 sys_point,
-        uint256 parent_point,
+        uint256 totalFee,
+        uint256 platformFee,
+        uint256 parentRate,
         uint256 maxLevel,
         address priceFeed
     ) external onlyOwner returns (bool success) {
-        if (bips[token] == 0) {
-            tokens.push(token);
+        if (tokenFees[token] == 0) {
+            tokenList.push(token);
         }
-        bips[token] = bip;
-        sys_points[token] = sys_point;
-        parent_points[token] = parent_point;
-        maxLevels[token] = maxLevel;
+
+        tokenFees[token] = packTokenConfig(totalFee, platformFee, parentRate, maxLevel);
+
         if (priceFeed != address(0)) {
             configFeed(token, priceFeed);
         }
+
+        emit TokenConfigUpdate(token, totalFee, platformFee, parentRate, maxLevel, priceFeed);
         return true;
     }
 
-    // 管理员可以操作
+    function packTokenConfig(uint256 totalFee, uint256 platformFee, uint256 parentRate, uint256 maxLevel)
+        private
+        pure
+        returns (uint256)
+    {
+        if (!(totalFee < (1 << 20) && platformFee < (1 << 20) && parentRate < (1 << 20) && maxLevel < (1 << 4))) {
+            revert FeeAllocation_ConfigTokenParamIllegal();
+        }
+
+        return (totalFee << 60) | (platformFee << 40) | (parentRate << 20) | maxLevel;
+    }
+
+    function unpackTokenConfig(address token) public view returns (TokenConfig memory config) {
+        uint256 fees = tokenFees[token];
+        config.totalFee = fees >> 60;
+        config.platformFee = (fees >> 40) & 0xfffff;
+        config.parentRate = (fees >> 20) & 0xfffff;
+        config.maxLevel = fees & 0xfffff;
+    }
+
+    /**
+     * @notice Configures the parent address for the sender.
+     * @param parent The address of the parent to be configured.
+     * @return success A boolean value indicating whether the configuration was successful.
+     */
     function configParent(address parent) external returns (bool success) {
-        if (parents[msg.sender] != address(0)) {
+        if (parentAddresses[msg.sender] != address(0)) {
             return false;
         }
-        parents[msg.sender] = parent;
+        parentAddresses[msg.sender] = parent;
         return true;
     }
 
+    /**
+     * @notice Manages the relationship between a child and a parent address.
+     * @dev This function can only be called by the owner of the contract.
+     * @param child The address of the child entity.
+     * @param parent The address of the parent entity.
+     * @return success A boolean value indicating whether the operation was successful.
+     */
     function manageParent(address child, address parent) external onlyOwner returns (bool success) {
-        if (parents[child] != address(0)) {
+        if (parentAddresses[child] != address(0)) {
             return false;
         }
-        parents[child] = parent;
+        parentAddresses[child] = parent;
         return true;
     }
 
@@ -139,9 +224,11 @@ contract FeeAllocation is FeeSummary {
         // emit AllocationBonus
     }
 
-    /// @dev Get the pool's balance of token0
-    /// @dev This function is gas optimized to avoid a redundant extcodesize check in addition to the returndatasize
-    /// check
+    /**
+     * @dev Returns the balance of the specified token for the contract.
+     * @param token The address of the token contract.
+     * @return The balance of the specified token.
+     */
     function balanceOf(address token) private view returns (uint256) {
         if (token == address(0)) {
             return address(this).balance;

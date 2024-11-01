@@ -10,7 +10,7 @@ import {ERC20} from "solmate/src/tokens/ERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 
 abstract contract FeeSummary is Ownable {
-    error FeeSummary_EndTimeOfPlanIsNotIllegal();
+    error FeeSummary_EndTimeOfPlanIllegal();
     error FeeSummary_PlanSizeIllegal(uint256 size);
     error FeeSummary_CurrentPlanNotFinished();
     error FeeSummary_PlanStatusIllegal();
@@ -47,7 +47,7 @@ abstract contract FeeSummary is Ownable {
     uint256 constant DEFAULT_SIZE = 20;
 
     // price feed
-    mapping(address collateralToken => address priceFeed) private s_priceFeeds;
+    mapping(address token => address priceFeed) private price_feeds;
     //余额 所有plan复用
     mapping(address => uint256) private pri_summary;
     // 排名
@@ -64,7 +64,6 @@ abstract contract FeeSummary is Ownable {
     event PlanStarted(uint256 indexed planId);
     event PlanExpired(uint256 indexed planId);
     event PlanDisabled(uint256 indexed planId);
-    event PriceFeedChange(address indexed collateralToken, address indexed priceFeed);
 
     fallback() external payable virtual {}
     receive() external payable virtual {}
@@ -83,7 +82,7 @@ abstract contract FeeSummary is Ownable {
         returns (uint256 new_plan_id)
     {
         if (endTime <= block.timestamp) {
-            revert FeeSummary_EndTimeOfPlanIsNotIllegal();
+            revert FeeSummary_EndTimeOfPlanIllegal();
         }
         if (size < 1 || size > 50) {
             revert FeeSummary_PlanSizeIllegal(size);
@@ -160,9 +159,12 @@ abstract contract FeeSummary is Ownable {
 
     function allocateBonus(address[] memory ranks, Plan storage plan) internal virtual;
 
-    function configFeed(address collateralToken, address priceFeed) internal {
-        s_priceFeeds[collateralToken] = priceFeed;
-        emit PriceFeedChange(collateralToken, priceFeed);
+    function configFeed(address token, address priceFeed) internal {
+        price_feeds[token] = priceFeed;
+    }
+
+    function priceFeed(address token) external view returns (address) {
+        return price_feeds[token];
     }
 
     /**
@@ -190,7 +192,7 @@ abstract contract FeeSummary is Ownable {
     }
 
     function summarySwap(address sender, address token, uint256 amount) internal {
-        address feed = s_priceFeeds[token];
+        address feed = price_feeds[token];
         if (feed != address(0)) {
             uint256 usdValue = _getUsdValue(token, amount);
             uint256 summary = pri_summary[sender];
@@ -285,7 +287,7 @@ abstract contract FeeSummary is Ownable {
     }
 
     function _getUsdValue(address token, uint256 amount) private view returns (uint256) {
-        AggregatorV3Interface priceFeed = AggregatorV3Interface(s_priceFeeds[token]);
+        AggregatorV3Interface priceFeed = AggregatorV3Interface(price_feeds[token]);
         (, int256 price,,,) = priceFeed.latestRoundData();
         // 1 ETH = 1000 USD
         // The returned value from Chainlink will be 1000 * 1e8
