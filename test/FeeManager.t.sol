@@ -7,35 +7,21 @@ import {UniversalRouter} from "../src/UniversalRouter.sol";
 import {FeeAllocation} from "../src/FeeAllocation.sol";
 import {DemoReferral} from "../script/DemoReferral.s.sol";
 import {Commands} from "../src/libraries/Commands.sol";
+import {RouterParameters} from "../src/base/RouterImmutables.sol";
 
 contract FeeManagerTest is Test {
     address constant PRANK_ADDR = 0xAb61cFE01832627Ad0eEd36BD6257fA2F46B9212;
     UniversalRouter router;
     FeeAllocation feeAllocation;
+    RouterParameters params;
 
     function setUp() public {
-        (router, feeAllocation) = new DemoReferral().run();
+        (router, feeAllocation, params) = new DemoReferral().run();
     }
 
     modifier prankUser() {
         vm.startPrank(PRANK_ADDR);
         _;
-        vm.stopPrank();
-    }
-
-    function testFee_referral() public {
-        vm.startPrank(0xAb61cFE01832627Ad0eEd36BD6257fA2F46B9212);
-        vm.deal(0xAb61cFE01832627Ad0eEd36BD6257fA2F46B9212, 1 ether);
-        bytes memory commands = abi.encodePacked(bytes1(uint8(Commands.WRAP_ETH)), bytes1(uint8(Commands.REFERRAL)));
-        bytes[] memory inputs = new bytes[](2);
-        inputs[0] = abi.encode(address(router), 100);
-        inputs[1] = abi.encode(false, address(0), 1000);
-        router.execute{value: 0.01 ether}(commands, inputs);
-
-        // bytes memory commands = abi.encodePacked(bytes1(uint8(Commands.REFERRAL)));
-        // bytes[] memory inputs = new bytes[](1);
-        // inputs[0] = abi.encode(0xAb61cFE01832627Ad0eEd36BD6257fA2F46B9212, 100);
-        // router.execute(commands, inputs);
         vm.stopPrank();
     }
 

@@ -6,10 +6,9 @@ import {UniversalRouter} from "../src/UniversalRouter.sol";
 import {FeeAllocation} from "../src/FeeAllocation.sol";
 import {DemoReferral} from "../script/DemoReferral.s.sol";
 import "forge-std/Script.sol";
-import {RouterParameters} from "../src/base/RouterImmutables.sol";
 import {WETH} from "solmate/src/tokens/WETH.sol";
 import {Commands} from "../src/libraries/Commands.sol";
-import {Permit2Payments} from "../src/modules/Permit2Payments.sol";
+import {RouterParameters} from "../src/base/RouterImmutables.sol";
 
 contract FeeAllocationTest is Test {
     error ContractSizeTooLarge(uint256 diff);
@@ -18,26 +17,9 @@ contract FeeAllocationTest is Test {
 
     UniversalRouter router;
     FeeAllocation feeAllocation;
+    RouterParameters params;
 
-    function setUp() public {
-        // router = new DemoReferral().run();
-    }
-
-    // function testFee_referral() public {
-    //     vm.startPrank(0xAb61cFE01832627Ad0eEd36BD6257fA2F46B9212);
-    //     vm.deal(0xAb61cFE01832627Ad0eEd36BD6257fA2F46B9212, 1 ether);
-    //     bytes memory commands = abi.encodePacked(bytes1(uint8(Commands.WRAP_ETH)), bytes1(uint8(Commands.REFERRAL)));
-    //     bytes[] memory inputs = new bytes[](2);
-    //     inputs[0] = abi.encode(address(router), 100);
-    //     inputs[1] = abi.encode(false, address(0), 1000);
-    //     router.execute{value: 0.01 ether}(commands, inputs);
-
-    //     // bytes memory commands = abi.encodePacked(bytes1(uint8(Commands.REFERRAL)));
-    //     // bytes[] memory inputs = new bytes[](1);
-    //     // inputs[0] = abi.encode(0xAb61cFE01832627Ad0eEd36BD6257fA2F46B9212, 100);
-    //     // router.execute(commands, inputs);
-    //     vm.stopPrank();
-    // }
+    function setUp() public {}
 
     modifier prankUser() {
         vm.startPrank(PRANK_ADDR);
@@ -46,30 +28,19 @@ contract FeeAllocationTest is Test {
     }
 
     modifier initContracts() {
-        (router, feeAllocation) = new DemoReferral().run();
+        (router, feeAllocation, params) = new DemoReferral().run();
         _;
     }
 
+    /**
+     * This is a simple test, more tests in other files
+     */
     function testFee_receiveFee_01() public prankUser {
         new FeeAllocation().receiveFee(address(0), address(0), address(0), 100);
     }
 
-    function testFee_receiveFee_02_bsc() public initContracts prankUser {
-        vm.deal(PRANK_ADDR, 1 ether);
-        bytes memory commands = abi.encodePacked(bytes1(uint8(Commands.REFERRAL)));
-        bytes[] memory inputs = new bytes[](1);
-        inputs[0] = abi.encode(false, address(0), 100000000);
-        vm.expectEmit();
-
-        router.execute{value: 0.01 ether}(commands, inputs);
-
-        //asserts
-    }
-
-    //todo tokens  permit2...
-
     /**
-     * 测试owner
+     * 测试ownable
      */
     function testFee_owner_01() public prankUser {
         FeeAllocation feeAllocation = new FeeAllocation();

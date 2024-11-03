@@ -22,28 +22,14 @@ contract DemoReferral is Script {
     // set values for params and unsupported
     function setUp() public {}
 
-    function run() external returns (UniversalRouter router, FeeAllocation feeAllocation) {
+    function run()
+        external
+        returns (UniversalRouter router, FeeAllocation feeAllocation, RouterParameters memory params)
+    {
         uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
         vm.startBroadcast(deployerPrivateKey);
 
         feeAllocation = new FeeAllocation();
-        feeAllocation.manageParent(
-            address(0xAb61cFE01832627Ad0eEd36BD6257fA2F46B9212), address(0x4A20F0eefc762a981f589107d3C3F698f4F032c0)
-        );
-        feeAllocation.manageParent(
-            address(0x4A20F0eefc762a981f589107d3C3F698f4F032c0), address(0x74c5F8C6ffe41AD4789602BDB9a48E6Cad623520)
-        );
-        feeAllocation.manageParent(
-            address(0x74c5F8C6ffe41AD4789602BDB9a48E6Cad623520), address(0xF7adcFbc7202b8BB2488c1c3E0FF93893CB3CC0c)
-        );
-        feeAllocation.manageParent(
-            address(0xF7adcFbc7202b8BB2488c1c3E0FF93893CB3CC0c), address(0x55d398326f99059fF775485246999027B3197955)
-        );
-
-        feeAllocation.configToken(address(0), 100, 5000, 6600, 3, address(0));
-
-        // feeAllocation.addPlan(block.timestamp - 1000000000, block.timestamp + 1000000000, 0, bytes(""), address(0));
-        // feeAllocation.startNewPlan();
 
         params = RouterParameters({
             permit2: 0x31c2F6fcFf4F8759b3Bd5Bf0e1084A055615c768,
