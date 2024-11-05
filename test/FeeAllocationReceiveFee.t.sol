@@ -77,9 +77,6 @@ contract FeeAllocationReceiveFeeTest is Test, Permit2SignatureHelpers {
         vm.deal(PRANK_ADDR, 2 ether);
         IWETH9(TOKEN_WBNB).deposit{value: 1 ether}();
 
-        // router.WETH9().deposit{value: 1 ether}();
-        // WETH9.deposit{value: 1 ether}();
-
         IWETH9(TOKEN_WBNB).approve(address(router), 1 ether);
 
         bytes memory commands = abi.encodePacked(bytes1(uint8(Commands.REFERRAL)));
@@ -91,8 +88,10 @@ contract FeeAllocationReceiveFeeTest is Test, Permit2SignatureHelpers {
         //asserts
     }
 
-    function testReceiveFee_03_permit() public {
-        (address charlie, uint256 charliePK) = makeAddrAndKey("charlie");
+    function testReceiveFee_03_wbnb_permit() public {
+        // (address charlie, uint256 charliePK) = makeAddrAndKey("charlie");
+        address charlie = address(0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266);
+        uint256 charliePK = uint256(0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80);
         vm.deal(charlie, 2 ether);
         vm.startPrank(charlie);
         IWETH9(TOKEN_WBNB).deposit{value: 1 ether}();
