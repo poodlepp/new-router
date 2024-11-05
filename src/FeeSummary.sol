@@ -87,7 +87,7 @@ abstract contract FeeSummary is Ownable {
         if (size < 1 || size > 50) {
             revert FeeSummary_PlanSizeIllegal(size);
         }
-        new_plan_id = s_newest_plan_id + 1;
+        new_plan_id = ++s_newest_plan_id;
 
         Plan memory plan = Plan(new_plan_id, startTime, endTime, size, points, token, StatusSet.Waiting);
         plans[new_plan_id] = plan;
@@ -131,7 +131,7 @@ abstract contract FeeSummary is Ownable {
             if (nextPlan.status == StatusSet.Waiting) {
                 if (nextPlan.startTime > block.timestamp) {
                     break;
-                } else if (nextPlan.endTime >= block.timestamp) {
+                } else if (nextPlan.endTime > block.timestamp) {
                     nextPlan.status = StatusSet.Useful;
                     s_current_plan_id = current_id;
                     emit PlanStarted(current_id);
@@ -159,7 +159,7 @@ abstract contract FeeSummary is Ownable {
 
     function allocateBonus(address[] memory ranks, Plan storage plan) internal virtual;
 
-    function configFeed(address token, address priceFeed) internal {
+    function configFeed(address token, address priceFeed) public onlyOwner {
         price_feeds[token] = priceFeed;
     }
 
@@ -180,11 +180,12 @@ abstract contract FeeSummary is Ownable {
                 }
             } else {
                 Plan storage nextPlan = plans[++planId];
-                if (
-                    nextPlan.plan_id != 0 && nextPlan.status == StatusSet.Waiting
-                        && nextPlan.startTime <= block.timestamp
-                ) {
-                    return true;
+                if (nextPlan.plan_id != 0) {
+                    if (nextPlan.status == StatusSet.Waiting && nextPlan.startTime <= block.timestamp) {
+                        return true;
+                    } else if (nextPlan.status == StatusSet.Disabled) {
+                        return true;
+                    }
                 }
             }
         }
