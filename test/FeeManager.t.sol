@@ -13,6 +13,7 @@ import {IAllowanceTransfer} from "permit2/src/interfaces/IAllowanceTransfer.sol"
 import {Permit2SignatureHelpers} from "pancake-v4-periphery/test/shared/Permit2SignatureHelpers.sol";
 import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
 import {ERC20} from "solmate/src/tokens/ERC20.sol";
+import {ActionConstants} from "pancake-v4-periphery/src/libraries/ActionConstants.sol";
 
 contract FeeManagerTest is Test, Permit2SignatureHelpers {
     address constant PRANK_ADDR = 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266;
@@ -48,6 +49,7 @@ contract FeeManagerTest is Test, Permit2SignatureHelpers {
 
         feeAllocation.configToken(address(0), 100, 5000, 6600, 3, address(0));
         feeAllocation.configToken(address(TOKEN_WBNB), 100, 5000, 6600, 3, address(0));
+        feeAllocation.configToken(address(TOKEN_LINK), 100, 5000, 6600, 3, address(0));
 
         vm.deal(PRANK_ADDR, 20 ether);
         deal(TOKEN_WBNB, PRANK_ADDR, 10 ether);
@@ -105,6 +107,27 @@ contract FeeManagerTest is Test, Permit2SignatureHelpers {
         // assert
     }
 
+    function testManager_feeProcess_05() public prankUser(PRANK_ADDR) {
+        bytes memory commands = abi.encodePacked(
+            bytes1(uint8(Commands.WRAP_ETH)),
+            bytes1(uint8(Commands.RECORD_BALANCE)),
+            bytes1(uint8(Commands.V3_SWAP_EXACT_IN)),
+            bytes1(uint8(Commands.REFERRAL)),
+            bytes1(uint8(Commands.SWEEP))
+        );
+        // V3_SWAP_EXACT_IN
+        bytes[] memory inputs = new bytes[](5);
+        inputs[0] = abi.encode(address(router), 10 ether);
+        inputs[1] = abi.encode(TOKEN_LINK, false);
+        bytes memory path = abi.encodePacked(TOKEN_WBNB, uint24(500), TOKEN_LINK);
+        inputs[2] = abi.encode(ActionConstants.ADDRESS_THIS, 9 ether, 0, path, false);
+        inputs[3] = abi.encode(false, TOKEN_LINK, 0);
+        inputs[4] = abi.encode(TOKEN_LINK, PRANK_ADDR, 0);
+        // vm.expectEmit();
+        router.execute{value: 10 ether}(commands, inputs);
+        // assert
+    }
+
     function testManager_feeProcess_03() public prankUser(PRANK_ADDR) {
         IWETH9(TOKEN_WBNB).transfer(address(router), 1 ether);
 
@@ -118,6 +141,30 @@ contract FeeManagerTest is Test, Permit2SignatureHelpers {
         // vm.expectEmit();
         router.execute(commands, inputs);
         // assert
+    }
+
+    function testManager_feeProcess_06() public prankUser(PRANK_ADDR) {
+        IWETH9(TOKEN_WBNB).transfer(address(router), 10 ether);
+
+        bytes memory commands = abi.encodePacked(
+            bytes1(uint8(Commands.RECORD_BALANCE)),
+            bytes1(uint8(Commands.V3_SWAP_EXACT_IN)),
+            bytes1(uint8(Commands.REFERRAL)),
+            bytes1(uint8(Commands.SWEEP))
+        );
+        // V3_SWAP_EXACT_IN
+        bytes[] memory inputs = new bytes[](4);
+        inputs[0] = abi.encode(TOKEN_LINK, false);
+        bytes memory path = abi.encodePacked(TOKEN_WBNB, uint24(500), TOKEN_LINK);
+        inputs[1] = abi.encode(ActionConstants.ADDRESS_THIS, 10 ether, 0, path, false);
+        inputs[2] = abi.encode(false, TOKEN_LINK, 0);
+        inputs[3] = abi.encode(TOKEN_LINK, PRANK_ADDR, 0);
+        // vm.expectEmit();
+        router.execute(commands, inputs);
+        // assert
+
+        console2.log("owner link balance  ", feeAllocation.userBalances(TOKEN_LINK, PRANK_ADDR));
+        console2.log("sender link balance  ", ERC20(TOKEN_LINK).balanceOf(PRANK_ADDR));
     }
 
     function testManager_feeProcess_04() public prankUser(PRANK_ADDR) {
@@ -134,6 +181,27 @@ contract FeeManagerTest is Test, Permit2SignatureHelpers {
         inputs[1] = abi.encode(PRANK_ADDR, 8 ether, 0, path, true);
         inputs[2] = abi.encode(true, TOKEN_LINK, 1 ether);
         inputs[3] = abi.encode(PRANK_ADDR, 0);
+        // vm.expectEmit();
+        router.execute(commands, inputs);
+        // assert
+    }
+
+    function testManager_feeProcess_07() public prankUser(PRANK_ADDR) {
+        bytes memory commands = abi.encodePacked(
+            bytes1(uint8(Commands.RECORD_BALANCE)),
+            bytes1(uint8(Commands.PERMIT2_PERMIT)),
+            bytes1(uint8(Commands.V3_SWAP_EXACT_IN)),
+            bytes1(uint8(Commands.REFERRAL)),
+            bytes1(uint8(Commands.UNWRAP_WETH))
+        );
+        // V3_SWAP_EXACT_IN
+        bytes[] memory inputs = new bytes[](5);
+        bytes memory path = abi.encodePacked(TOKEN_LINK, uint24(2500), TOKEN_WBNB);
+        inputs[0] = abi.encode(TOKEN_WBNB, false);
+        inputs[1] = assemblePermitBytes(TOKEN_LINK);
+        inputs[2] = abi.encode(ActionConstants.ADDRESS_THIS, 8 ether, 0, path, true);
+        inputs[3] = abi.encode(false, TOKEN_WBNB, 0);
+        inputs[4] = abi.encode(PRANK_ADDR, 0);
         // vm.expectEmit();
         router.execute(commands, inputs);
         // assert
