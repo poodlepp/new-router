@@ -8,6 +8,7 @@ import {IERC20Minimal} from "pancake-v4-core/src/interfaces/IERC20Minimal.sol";
 import {SafeTransferLib} from "solmate/src/utils/SafeTransferLib.sol";
 import {ERC20} from "solmate/src/tokens/ERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import "forge-std/console2.sol";
 
 abstract contract FeeSummary is Ownable {
     error FeeSummary_EndTimeOfPlanIllegal();
@@ -60,7 +61,7 @@ abstract contract FeeSummary is Ownable {
     uint256 private s_newest_plan_id;
     mapping(uint256 => Plan) private plans;
 
-    event PlanAdded(uint256 indexed planId, uint256 startTime, uint256 endTime);
+    event PlanAdded(uint256 indexed planId, address indexed token, uint256 size, uint256 startTime, uint256 endTime);
     event PlanStarted(uint256 indexed planId);
     event PlanExpired(uint256 indexed planId);
     event PlanDisabled(uint256 indexed planId);
@@ -91,7 +92,7 @@ abstract contract FeeSummary is Ownable {
 
         Plan memory plan = Plan(new_plan_id, startTime, endTime, size, points, token, StatusSet.Waiting);
         plans[new_plan_id] = plan;
-        emit PlanAdded(new_plan_id, startTime, endTime);
+        emit PlanAdded(new_plan_id, token, size, startTime, endTime);
     }
 
     function disablePlan(uint256 planId) external onlyOwner {
@@ -193,34 +194,46 @@ abstract contract FeeSummary is Ownable {
     }
 
     function summarySwap(address sender, address token, uint256 amount) internal {
+        Plan storage currentPlan = plans[s_current_plan_id];
         address feed = price_feeds[token];
-        if (feed != address(0)) {
+        if (feed != address(0) && currentPlan.status == StatusSet.Useful) {
             uint256 usdValue = _getUsdValue(token, amount);
+            console2.log("usdValue:", usdValue);
             uint256 summary = pri_summary[sender];
+            console2.log("old summary", summary);
             uint256 plan_id = summary >> 240;
-            summary = summary & 0x00ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff;
+            summary = summary & 0x0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff;
             if (plan_id == s_current_plan_id) {
-                summary = summary + usdValue;
+                summary = (s_current_plan_id << 240) + summary + usdValue;
             } else {
-                summary = usdValue;
+                summary = (s_current_plan_id << 240) + usdValue;
             }
+            console2.log("new summary", summary);
 
-            pri_summary[sender] = (s_current_plan_id << 240) + summary;
+            pri_summary[sender] = summary;
 
-            uint256 tail_summary =
-                pri_summary[rank_tail] & 0x00ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff;
-
-            if (rank_size < 21 || summary > tail_summary) {
+            uint256 tail_summary = pri_summary[rank_tail];
+            console2.log("tail summary", tail_summary);
+            console2.log("current_plan_id {}", s_current_plan_id);
+            // Plan storage currentPlan = plans[s_current_plan_id];
+            console2.log("Plan ID:", currentPlan.plan_id);
+            console2.log("Start Time:", currentPlan.startTime);
+            console2.log("End Time:", currentPlan.endTime);
+            console2.log("Size:", currentPlan.size);
+            console2.log("Token:", currentPlan.token);
+            console2.log("Status:", uint256(currentPlan.status));
+            console2.log("rank_size: {} ", rank_size);
+            if (rank_size < (currentPlan.size + 1) || summary > tail_summary) {
+                console2.log("updateRanking start");
                 updateRanking(sender, summary, tail_summary);
             }
         }
     }
 
     function updateRanking(address sender, uint256 summary, uint256 tail_summary) internal {
-        if (summary <= tail_summary) {
-            Relation storage tail_relation = ranking[rank_tail];
-            tail_relation.next = sender;
-            ranking[sender] = Relation(rank_tail, address(0));
+        if (rank_size == 1) {
+            ranking[RANK_HEAD].next = sender;
+            ranking[sender] = Relation(RANK_HEAD, address(0));
             rank_tail = sender;
             ++rank_size;
             return;
@@ -230,36 +243,50 @@ abstract contract FeeSummary is Ownable {
         if (start_relation.prev == RANK_HEAD) {
             return;
         } else if (start_relation.prev != address(0)) {
+            console2.log("pre summary {}   my summary {}", pri_summary[start_relation.prev], summary);
             if (pri_summary[start_relation.prev] < summary) {
                 ranking[start_relation.prev].next = start_relation.next;
                 if (start_relation.next != address(0)) {
                     ranking[start_relation.next].prev = start_relation.prev;
+                } else {
+                    rank_tail = start_relation.prev;
                 }
             } else {
                 return;
             }
+        } else if (summary <= tail_summary) {
+            console2.log("new tail", sender);
+            Relation storage tail_relation = ranking[rank_tail];
+            tail_relation.next = sender;
+            ranking[sender] = Relation(rank_tail, address(0));
+            rank_tail = sender;
+            ++rank_size;
+            return;
         } else {
             start_relation = ranking[rank_tail];
             ++rank_size;
         }
-
+        console2.log("while begin ");
         while (start_relation.prev != RANK_HEAD && pri_summary[start_relation.prev] < summary) {
             start_relation = ranking[start_relation.prev];
         }
+        console2.log("final relation", start_relation.prev, start_relation.next);
         Relation storage position_prev = ranking[start_relation.prev];
         Relation storage position_sender = ranking[sender];
         Relation storage position_next = ranking[position_prev.next];
+        console2.log("position insert", start_relation.prev, sender, position_prev.next);
         position_sender.prev = start_relation.prev;
         position_sender.next = position_prev.next;
         position_prev.next = sender;
         position_next.prev = sender;
 
-        if (rank_size > 21) {
+        if (rank_size > (plans[s_current_plan_id].size + 1)) {
             address new_tail = ranking[rank_tail].prev;
             delete ranking[rank_tail];
 
             Relation storage tail_relation = ranking[new_tail];
             tail_relation.next = address(0);
+            rank_tail = new_tail;
 
             --rank_size;
         }
@@ -277,19 +304,31 @@ abstract contract FeeSummary is Ownable {
         rank_size = 1;
     }
 
-    function getRanking() internal view returns (address[] memory ranks) {
+    function getRanking() public view returns (address[] memory ranks) {
+        if (rank_size == 1) {
+            return new address[](0);
+        } else {
+            ranks = new address[](rank_size - 1);
+        }
+
         Relation storage relation = ranking[RANK_HEAD];
         address head = relation.next;
         uint256 index;
         while (head != address(0)) {
-            ranks[index] = ranking[head].next;
+            ranks[index] = head;
+            head = ranking[head].next;
             ++index;
         }
+    }
+
+    function getSummary(address user) external view returns (uint256) {
+        return pri_summary[user];
     }
 
     function _getUsdValue(address token, uint256 amount) private view returns (uint256) {
         AggregatorV3Interface priceFeed = AggregatorV3Interface(price_feeds[token]);
         (, int256 price,,,) = priceFeed.latestRoundData();
+        console2.log("price", price);
         // 1 ETH = 1000 USD
         // The returned value from Chainlink will be 1000 * 1e8
         // Most USD pairs have 8 decimals, so we will just pretend they all do

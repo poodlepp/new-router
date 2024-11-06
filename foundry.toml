@@ -3,7 +3,9 @@ src = "src"
 out = 'foundry-out'
 libs = ["lib"]
 via_ir = true
-optimizer_runs = 30_000
+optimizer = false
+# optimizer_runs = 30_000
+optimizer_runs = 30
 ffi = true
 fs_permissions = [
     { access = "read-write", path = ".forge-snapshots/" },

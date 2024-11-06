@@ -29,12 +29,12 @@ contract FeeSummaryTest is Test, Permit2SignatureHelpers {
     function testPlan_add() public returns (uint256 planId) {
         bytes memory points = hex"120f0c";
         vm.expectEmit(true, true, true, true);
-        emit FeeSummary.PlanAdded(1, block.timestamp, block.timestamp + 60 * 60 * 24);
+        emit FeeSummary.PlanAdded(1, TOKEN_WBNB, 3, block.timestamp, block.timestamp + 60 * 60 * 24);
         planId = feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 3, points, TOKEN_WBNB);
         assertEq(planId, 1, "first planId is wrong!");
 
         vm.expectEmit(true, true, true, true);
-        emit FeeSummary.PlanAdded(2, block.timestamp + 100, block.timestamp + 60 * 60 * 24 + 100);
+        emit FeeSummary.PlanAdded(2, TOKEN_WBNB, 3, block.timestamp + 100, block.timestamp + 60 * 60 * 24 + 100);
         planId =
             feeAllocation.addPlan(block.timestamp + 100, block.timestamp + 60 * 60 * 24 + 100, 3, points, TOKEN_WBNB);
         assertEq(planId, 2, "second planId is wrong!");
@@ -73,12 +73,14 @@ contract FeeSummaryTest is Test, Permit2SignatureHelpers {
         emit FeeSummary.PlanStarted(plan_1);
         feeAllocation.startNewPlan();
         //当前任务未结束，不能开启新任务
+        assertEq(feeAllocation.checkPlanNeedUpdate(), false, "plan need not to update!");
         vm.expectRevert();
         feeAllocation.startNewPlan();
 
         // 将时间延后一天
         //结束第一个任务，第二个任务不开启
         vm.warp(86401);
+        assertEq(feeAllocation.checkPlanNeedUpdate(), true, "plan_1 expired!");
         vm.expectEmit(true, true, true, true);
         emit FeeSummary.PlanExpired(plan_1);
         feeAllocation.startNewPlan();
@@ -87,6 +89,7 @@ contract FeeSummaryTest is Test, Permit2SignatureHelpers {
         //时间再延后一天
         //任务2 直接过期， 任务3 不开启
         vm.warp(172801);
+        assertEq(feeAllocation.checkPlanNeedUpdate(), true, "plan_2 expired!");
         vm.expectEmit(true, true, true, true);
         emit FeeSummary.PlanExpired(plan_2);
         feeAllocation.startNewPlan();
@@ -96,13 +99,17 @@ contract FeeSummaryTest is Test, Permit2SignatureHelpers {
 
         //时间延后半天  任务3直接跳过
         vm.warp(216001);
+        assertEq(feeAllocation.checkPlanNeedUpdate(), true, "plan_3 disabled!");
         feeAllocation.startNewPlan();
         assertEq(feeAllocation.s_current_plan_id(), plan_3, "currentPlanId is wrong!");
 
         //时间延后2天，任务4跳过，无任务开启
         vm.warp(388801);
+        assertEq(feeAllocation.checkPlanNeedUpdate(), true, "plan_4 expired!");
         feeAllocation.startNewPlan();
+        assertEq(feeAllocation.checkPlanNeedUpdate(), false, "no waiting plan!");
         feeAllocation.startNewPlan();
+        assertEq(feeAllocation.checkPlanNeedUpdate(), false, "no waiting plan!");
         feeAllocation.startNewPlan();
     }
 
@@ -112,7 +119,6 @@ contract FeeSummaryTest is Test, Permit2SignatureHelpers {
             feeAllocation.priceFeed(TOKEN_WBNB), address(0x37e9627A91DD13e453246856D58797Ad6583D762), "feed is wrong!"
         );
     }
-    // config feed
     // summarySwap
     // rank
     // usdValue
