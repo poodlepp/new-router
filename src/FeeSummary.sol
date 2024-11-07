@@ -325,6 +325,12 @@ abstract contract FeeSummary is Ownable {
         return pri_summary[user];
     }
 
+    /**
+     * @dev Calculates the USD value of a given token amount.
+     * @param token The address of the token.
+     * @param amount The amount of the token.
+     * @return The USD value of the given token amount.
+     */
     function _getUsdValue(address token, uint256 amount) private view returns (uint256) {
         AggregatorV3Interface priceFeed = AggregatorV3Interface(price_feeds[token]);
         (, int256 price,,,) = priceFeed.latestRoundData();
