@@ -31,12 +31,9 @@ contract FeeSummaryRankingTest is Test {
     function setUp() public {
         vm.createSelectFork(vm.envString("FORK_URL"), 43588389);
         feeAllocation = new MockFeeAllocation();
-        feeAllocation.configToken(
-            address(TOKEN_WBNB), 100, 5000, 6600, 3, address(0x0567F2323251f0Aab15c8dFb1967E4e8A7D42aeE)
-        );
-        feeAllocation.configToken(
-            address(TOKEN_LINK), 100, 5000, 6600, 3, address(0x2c1d072e956AFFC0D435Cb7AC38EF18d24d9127c)
-        );
+        feeAllocation.configToken(address(TOKEN_WBNB), 100, 5000, 6600, 3);
+        // feeAllocation.configToken(address(TOKEN_LINK), 100, 5000, 6600, 3);
+        feeAllocation.configFeed(address(TOKEN_WBNB), address(0x0567F2323251f0Aab15c8dFb1967E4e8A7D42aeE), 10, 18);
         bytes memory points = hex"120f0c0c";
         feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 4, points, TOKEN_WBNB);
 
@@ -174,4 +171,8 @@ contract FeeSummaryRankingTest is Test {
     }
 
     // test getUsdValue
+    function testGetUsdValue_02() public {
+        uint256 usdValue = feeAllocation.mockGetUsdValue(TOKEN_WBNB, 1000000);
+        console2.log("usdValue:", usdValue);
+    }
 }

@@ -114,12 +114,16 @@ contract FeeSummaryTest is Test, Permit2SignatureHelpers {
     }
 
     function testPlan_configFeed() public {
-        feeAllocation.configFeed(TOKEN_WBNB, address(0x37e9627A91DD13e453246856D58797Ad6583D762));
+        feeAllocation.configFeed(TOKEN_WBNB, address(0x0567F2323251f0Aab15c8dFb1967E4e8A7D42aeE), 10, 18);
         assertEq(
-            feeAllocation.priceFeed(TOKEN_WBNB), address(0x37e9627A91DD13e453246856D58797Ad6583D762), "feed is wrong!"
+            feeAllocation.priceFeed(TOKEN_WBNB).feed,
+            address(0x0567F2323251f0Aab15c8dFb1967E4e8A7D42aeE),
+            "feed is wrong!"
         );
     }
     // summarySwap
     // rank
     // usdValue
+
+    //todo allocateBonus
 }

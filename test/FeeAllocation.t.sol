@@ -57,22 +57,20 @@ contract FeeAllocationTest is Test {
 
     function testFee_claim_01() public prankUser {
         FeeAllocation feeAllocation = new FeeAllocation();
-        feeAllocation.claimTokens(new address[](0));
+        feeAllocation.claimUserBalanceMulti(new address[](0));
 
         address[] memory tokens = new address[](3);
         tokens[0] = 0x0000000000000000000000000000000000000001;
         tokens[1] = 0x0000000000000000000000000000000000000002;
         tokens[2] = 0x0000000000000000000000000000000000000003;
-        feeAllocation.claimTokens(tokens);
+        feeAllocation.claimUserBalanceMulti(tokens);
     }
 
     function testFee_configToken_01() public prankUser {
         FeeAllocation feeAllocation = new FeeAllocation();
-        feeAllocation.configToken(address(0), 101, 200001, 600001, 4, address(0));
-        feeAllocation.configToken(
-            address(0x37e9627A91DD13e453246856D58797Ad6583D762), 100, 200000, 600000, 3, address(0)
-        );
-        feeAllocation.configToken(address(0), 100, 200000, 600000, 3, address(0));
+        feeAllocation.configToken(address(0), 101, 200001, 600001, 4);
+        feeAllocation.configToken(address(0x37e9627A91DD13e453246856D58797Ad6583D762), 100, 200000, 600000, 3);
+        feeAllocation.configToken(address(0), 100, 200000, 600000, 3);
         FeeAllocation.TokenConfig memory config = feeAllocation.unpackTokenConfig(address(0));
         require(config.totalFee == 100, "totalFee error");
         require(config.platformFee == 200000, "platformFee error");
@@ -84,7 +82,7 @@ contract FeeAllocationTest is Test {
         FeeAllocation feeAllocation = new FeeAllocation();
         vm.startPrank(PRANK_ADDR);
         vm.expectRevert();
-        feeAllocation.configToken(address(0), 101, 200001, 600001, 4, address(0));
+        feeAllocation.configToken(address(0), 101, 200001, 600001, 4);
         vm.stopPrank();
     }
 

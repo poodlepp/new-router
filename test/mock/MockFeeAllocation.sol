@@ -11,4 +11,9 @@ contract MockFeeAllocation is FeeAllocation {
     function mockClearRanking() public {
         clearRanking();
     }
+
+    function mockGetUsdValue(address token, uint256 amount) public view returns (uint256) {
+        FeedConfig memory config = priceFeed(token);
+        return _getUsdValue(config, amount);
+    }
 }

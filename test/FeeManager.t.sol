@@ -47,9 +47,9 @@ contract FeeManagerTest is Test, Permit2SignatureHelpers {
             address(0xF7adcFbc7202b8BB2488c1c3E0FF93893CB3CC0c), address(0x55d398326f99059fF775485246999027B3197955)
         );
 
-        feeAllocation.configToken(address(0), 100, 5000, 6600, 3, address(0));
-        feeAllocation.configToken(address(TOKEN_WBNB), 100, 5000, 6600, 3, address(0));
-        feeAllocation.configToken(address(TOKEN_LINK), 100, 5000, 6600, 3, address(0));
+        feeAllocation.configToken(address(0), 100, 5000, 6600, 3);
+        feeAllocation.configToken(address(TOKEN_WBNB), 100, 5000, 6600, 3);
+        feeAllocation.configToken(address(TOKEN_LINK), 100, 5000, 6600, 3);
 
         vm.deal(PRANK_ADDR, 20 ether);
         deal(TOKEN_WBNB, PRANK_ADDR, 10 ether);

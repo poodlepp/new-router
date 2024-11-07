@@ -25,8 +25,6 @@ contract FeeAllocation is FeeSummary {
         uint256 parentRate;
         //最大层级
         uint256 maxLevel;
-        //价格feed
-        address priceFeed;
     }
 
     // 返利关系
@@ -50,14 +48,12 @@ contract FeeAllocation is FeeSummary {
         address indexed sender, address indexed token, uint256 indexed allFee, uint256 platFromFee, uint256 rewardFee
     );
     event FeeClaimed(address indexed sender, address indexed token, uint256 amount);
+    event RewardUserClaimed(address indexed sender, address indexed token, uint256 amount);
+    event RewardOwnerClaimed(address indexed owner, address indexed token, uint256 amount);
+    event RewardOwnerRecharged(address indexed owner, address indexed token, uint256 amount);
     event AllocationBonus(uint256 indexed plan_id, uint256 allBonus, uint256 items);
     event TokenConfigUpdate(
-        address indexed token,
-        uint256 totalFee,
-        uint256 platformFee,
-        uint256 parentRate,
-        uint256 maxLevel,
-        address priceFeed
+        address indexed token, uint256 totalFee, uint256 platformFee, uint256 parentRate, uint256 maxLevel
     );
 
     constructor() Ownable(msg.sender) {}
@@ -115,16 +111,16 @@ contract FeeAllocation is FeeSummary {
     }
 
     /**
-     * @notice Claims tokens for the sender.
+     * @notice Claim userBalance for the sender.
      * @param token An array of token addresses to be claimed.
      */
-    function claimTokens(address[] calldata token) external {
+    function claimUserBalanceMulti(address[] calldata token) external {
         for (uint256 i = 0; i < token.length; i++) {
-            claimToken(token[i]);
+            claimUserBalance(token[i]);
         }
     }
 
-    function claimToken(address token) private {
+    function claimUserBalance(address token) private {
         if (token == address(0)) {
             return;
         }
@@ -135,12 +131,73 @@ contract FeeAllocation is FeeSummary {
         //避免slot回收
         userBalances[token][msg.sender] = 1;
 
-        if (token == address(0)) {
-            address(this).safeTransferETH(balance - 1);
-        } else {
-            ERC20(token).safeTransfer(msg.sender, balance - 1);
-        }
+        ERC20(token).safeTransfer(msg.sender, balance - 1);
+
         emit FeeClaimed(msg.sender, token, balance - 1);
+    }
+
+    /**
+     * @notice Claims userReward for the sender.
+     * @param token An array of token addresses to be claimed.
+     */
+    function claimUserRewardMulti(address[] calldata token) external {
+        for (uint256 i = 0; i < token.length; i++) {
+            claimUserReward(token[i]);
+        }
+    }
+
+    function claimUserReward(address token) private {
+        if (token == address(0)) {
+            return;
+        }
+        uint256 balance = userRewardBalances[token][msg.sender];
+        if (balance == 0 || balance == 1) {
+            return;
+        }
+        //避免slot回收
+        userBalances[token][msg.sender] = 1;
+
+        ERC20(token).safeTransfer(msg.sender, balance - 1);
+
+        emit RewardUserClaimed(msg.sender, token, balance - 1);
+    }
+
+    /**
+     * @notice Claims rewards from multiple reward pools.
+     * @dev This function can only be called by the contract owner.
+     * @param token An array of addresses representing the tokens for which rewards are to be claimed.
+     */
+    function claimRewardPoolMulti(address[] calldata token) external onlyOwner {
+        for (uint256 i = 0; i < token.length; i++) {
+            claimRewardPool(token[i]);
+        }
+    }
+
+    function claimRewardPool(address token) private {
+        if (token == address(0)) {
+            return;
+        }
+        uint256 balance = rewardPool[token];
+        if (balance == 0 || balance == 1) {
+            return;
+        }
+        //避免slot回收
+        rewardPool[token] = 1;
+
+        ERC20(token).safeTransfer(msg.sender, balance - 1);
+
+        emit RewardOwnerClaimed(msg.sender, token, balance - 1);
+    }
+
+    /**
+     * @notice Recharges the reward pool with a specified amount of the given token.
+     * @dev This function can only be called by the owner of the contract.
+     * @param token The address of the token to be added to the reward pool.
+     * @param amount The amount of the token to be added to the reward pool.
+     */
+    function rechargeRewardPool(address token, uint256 amount) external onlyOwner {
+        ERC20(token).safeTransferFrom(msg.sender, address(this), amount);
+        emit RewardOwnerRecharged(msg.sender, token, amount);
     }
 
     /**
@@ -149,25 +206,18 @@ contract FeeAllocation is FeeSummary {
      * @param platformFee The base num of platformFee is 10_000
      * @param parentRate The base num of parentRate is 10_000
      */
-    function configToken(
-        address token,
-        uint256 totalFee,
-        uint256 platformFee,
-        uint256 parentRate,
-        uint256 maxLevel,
-        address priceFeed
-    ) external onlyOwner returns (bool success) {
+    function configToken(address token, uint256 totalFee, uint256 platformFee, uint256 parentRate, uint256 maxLevel)
+        external
+        onlyOwner
+        returns (bool success)
+    {
         if (tokenFees[token] == 0) {
             tokenList.push(token);
         }
 
         tokenFees[token] = packTokenConfig(totalFee, platformFee, parentRate, maxLevel);
 
-        if (priceFeed != address(0)) {
-            configFeed(token, priceFeed);
-        }
-
-        emit TokenConfigUpdate(token, totalFee, platformFee, parentRate, maxLevel, priceFeed);
+        emit TokenConfigUpdate(token, totalFee, platformFee, parentRate, maxLevel);
         return true;
     }
 
