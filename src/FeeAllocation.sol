@@ -205,6 +205,7 @@ contract FeeAllocation is FeeSummary {
      * @param totalFee  The base num of totalFee is 1_000_000
      * @param platformFee The base num of platformFee is 10_000
      * @param parentRate The base num of parentRate is 10_000
+     * @param maxLevel The maximum number of levels for the parent-child relationship.
      */
     function configToken(address token, uint256 totalFee, uint256 platformFee, uint256 parentRate, uint256 maxLevel)
         external

@@ -8,6 +8,14 @@ import {UnsupportedProtocol} from "../src/deploy/UnsupportedProtocol.sol";
 import {UniversalRouter} from "../src/UniversalRouter.sol";
 import {FeeAllocation} from "../src/FeeAllocation.sol";
 
+/**
+ *  forge script script/DeployAllocationBscTestnet.s.sol:DeployAllocationBscTestnet -vvvvv \
+ *      --rpc-url $RPC_URL \
+ *      --broadcast \
+ *      --slow \
+ *      --verify
+ *      --etherscan-api-key $ETHERSCAN_API_KEY
+ */
 contract DeployAllocationBscTestnet is Script {
     RouterParameters internal params;
     address internal unsupported;

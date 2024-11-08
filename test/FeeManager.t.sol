@@ -219,12 +219,4 @@ contract FeeManagerTest is Test, Permit2SignatureHelpers {
         bytes memory sig = getPermitSignature(permit, PRANK_KEY, IPermit2(params.permit2).DOMAIN_SEPARATOR());
         return abi.encode(permit, sig);
     }
-
-    function token0() internal pure returns (address) {
-        return address(TOKEN_LINK);
-    }
-
-    function token1() internal pure returns (address) {
-        return address(TOKEN_WBNB);
-    }
 }

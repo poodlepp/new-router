@@ -54,7 +54,7 @@ contract FeeAllocationTest is Test {
     }
 
     //claim tests
-
+    //todo  待补充
     function testFee_claim_01() public prankUser {
         FeeAllocation feeAllocation = new FeeAllocation();
         feeAllocation.claimUserBalanceMulti(new address[](0));
@@ -120,4 +120,6 @@ contract FeeAllocationTest is Test {
     }
 
     //todo allocate tests
+
+    //todo  balanceOf
 }

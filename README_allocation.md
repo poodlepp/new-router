@@ -69,7 +69,7 @@
   | getSummary | 【前端】 | 查询用户交易累计额
 
 
-  ### 部分合约接口abi介绍
+  #### 部分合约接口abi介绍
   - claimUserBalanceMulti
     - function claimUserBalanceMulti(address[] calldata token) external {}
     - token: 提取的tokens数组
@@ -89,7 +89,7 @@
 
 ## universal-router 使用介绍【前端】
 > universal-router 可以理解为通过multicall的形式，将各类动作组装，实现完整的swap流程，灵活而强大。
-- 重点用到的几种command动作：
+#### 重点用到的几种command动作：
   - V3_SWAP_EXACT_IN   
     - 通过v3 pool 进行swap
     - 参数1 address recipient;
@@ -124,7 +124,8 @@
     - 参数3 uint256 amount; 
       - 能预先确定收费数量的，传入交易额，不需要RECORD_BALANCE；
       - 不能预先确定的，使用RECORD_BALANCE配合，amount置空
--  特别参数说明  
+
+  ####  特别参数说明  
    - recipient参数： 
      - address(1)代表sender， address(2)代表router，其他地址直接传值
    - payerIsUser  选择付款人
@@ -133,7 +134,7 @@
        - 1 原生代币直接发送到router，router就可以直接进行付款
        - 2 token已经transfer给router，router也可以直接付款（这种一般不会出现）
 
-通过case举例说明：
+#### 通过case举例说明：
 > 背景 tokenA swap to tokenB
 - exactIn + payByIn + tokenA是原生代币
   - tokenA数量确定，tokenB数量不确定，收费token：tokenA
@@ -183,3 +184,29 @@
     - REFERRAL
     - UNWRAP_WETH
 - 其他case待补充~~
+
+
+## 测试case介绍
+- FeeAllocation.t.sol **常规功能测试**
+  - ownable相关测试
+  - claim相关测试
+  - configToken相关
+  - configParent相关
+  - manageParent相关
+- FeeAllocationReceiveFee.e.sol  **receiveFee 重点测试**
+  - 原生代币 转 包装代币付款
+  - token包装代币付款
+  - permit2 付款
+- FeeSummary.t.sol  **活动计划管理**
+  - 开启/关闭/切换  活动计划
+  - 预言机管理
+- FeeSummaryRanking.t.sol  **排名管理**
+  - 排名管理
+  - 预言机价格
+- FeeMananger.t.sol 
+  - **新增commands测试，集成测试，此文件为重中之重**
+  - exactIn/exactOut
+  - payByIn/payByOut
+  - 原生代币/非原生代币
+  - 授权转账/permit2
+  - 以上条件组合出的各种场景
