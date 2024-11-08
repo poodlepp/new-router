@@ -15,12 +15,41 @@ contract Interactions is Script {
         vm.startBroadcast(deployerPrivateKey);
 
         // token配置
-        feeAllocation.configToken(address(0x123), 100, 5000, 6600, 3);
+        //wbnb
+        feeAllocation.configToken(address(0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd), 100, 5000, 6600, 3);
+        // cake
+        feeAllocation.configToken(address(0xF9f93cF501BFaDB6494589Cb4b4C15dE49E85D0e), 100, 5000, 6600, 3);
+        // eth
+        feeAllocation.configToken(address(0x8BaBbB98678facC7342735486C851ABD7A0d17Ca), 100, 5000, 6600, 3);
         // 预言机
-        feeAllocation.configFeed(address(0x123), address(0x456), 10, 18);
+        feeAllocation.configFeed(
+            address(0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd),
+            address(0x2514895c72f50D8bd4B4F9b1110F0D6bD2c97526),
+            10,
+            18
+        );
+        feeAllocation.configFeed(
+            address(0xF9f93cF501BFaDB6494589Cb4b4C15dE49E85D0e),
+            address(0x81faeDDfeBc2F8Ac524327d70Cf913001732224C),
+            10,
+            18
+        );
+        feeAllocation.configFeed(
+            address(0x8BaBbB98678facC7342735486C851ABD7A0d17Ca),
+            address(0x143db3CEEfbdfe5631aDD3E50f7614B6ba708BA7),
+            10,
+            18
+        );
+
         // 添加计划
         bytes memory points = hex"120f0c0c";
-        feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 4, points, address(0x123));
+        feeAllocation.addPlan(
+            block.timestamp,
+            block.timestamp + 60 * 60 * 24,
+            4,
+            points,
+            address(0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd)
+        );
 
         vm.stopBroadcast();
     }
