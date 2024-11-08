@@ -4,6 +4,9 @@ pragma solidity ^0.8.26;
 import {Script, console} from "forge-std/Script.sol";
 import {FeeAllocation} from "../src/FeeAllocation.sol";
 
+/**
+ * 使用方式仿照Deploy，但是不需要verify相关参数
+ */
 contract Interactions is Script {
     FeeAllocation feeAllocation = FeeAllocation(payable(0x5eBf5876aAf9e2E4D8d919aB13517326834b6b0D));
 

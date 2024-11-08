@@ -9,6 +9,9 @@ import {UniversalRouter} from "../src/UniversalRouter.sol";
 import {FeeAllocation} from "../src/FeeAllocation.sol";
 
 /**
+ * 需要配置.env文件，仿照example.env
+ * source .env 使配置生效
+ *
  *  forge script script/DeployAllocationBscTestnet.s.sol:DeployAllocationBscTestnet -vvvvv \
  *      --rpc-url $RPC_URL \
  *      --broadcast \
