@@ -51,6 +51,11 @@ contract FeeManagerTest is Test, Permit2SignatureHelpers {
         feeAllocation.configToken(address(TOKEN_WBNB), 100, 5000, 6600, 3);
         feeAllocation.configToken(address(TOKEN_LINK), 100, 5000, 6600, 3);
 
+        feeAllocation.configFeed(address(TOKEN_WBNB), address(0x0567F2323251f0Aab15c8dFb1967E4e8A7D42aeE), 10, 18);
+        feeAllocation.configFeed(address(TOKEN_LINK), address(0xca236E327F629f9Fc2c30A4E95775EbF0B89fac8), 10, 18);
+        bytes memory points = hex"120f";
+        feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 2, points, TOKEN_WBNB, 0);
+
         vm.deal(PRANK_ADDR, 20 ether);
         deal(TOKEN_WBNB, PRANK_ADDR, 10 ether);
         deal(TOKEN_LINK, PRANK_ADDR, 10 ether);

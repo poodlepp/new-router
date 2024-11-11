@@ -32,10 +32,12 @@ contract FeeSummaryRankingTest is Test {
         vm.createSelectFork(vm.envString("FORK_URL"), 43588389);
         feeAllocation = new MockFeeAllocation();
         feeAllocation.configToken(address(TOKEN_WBNB), 100, 5000, 6600, 3);
-        // feeAllocation.configToken(address(TOKEN_LINK), 100, 5000, 6600, 3);
+        feeAllocation.configToken(address(TOKEN_LINK), 100, 5000, 6600, 3);
         feeAllocation.configFeed(address(TOKEN_WBNB), address(0x0567F2323251f0Aab15c8dFb1967E4e8A7D42aeE), 10, 18);
-        bytes memory points = hex"120f0c0c";
-        feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 4, points, TOKEN_WBNB);
+        feeAllocation.configFeed(address(TOKEN_LINK), address(0xca236E327F629f9Fc2c30A4E95775EbF0B89fac8), 10, 18);
+        bytes memory points = hex"120f";
+        feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 2, points, TOKEN_WBNB, 0);
+        console2.log("first plan time:", block.timestamp);
 
         feeAllocation.startNewPlan();
     }
@@ -174,5 +176,94 @@ contract FeeSummaryRankingTest is Test {
     function testGetUsdValue_02() public {
         uint256 usdValue = feeAllocation.mockGetUsdValue(TOKEN_WBNB, 1000000);
         console2.log("usdValue:", usdValue);
+    }
+
+    function testAllocationBonus_01() public {
+        //开启计划，奖励池没钱
+        feeAllocation.mockSummarySwap(PRANK_ADDR, TOKEN_WBNB, 3000000);
+        vm.warp(block.timestamp + 86401);
+        feeAllocation.startNewPlan();
+    }
+
+    function testAllocationBonus_02() public {
+        // 奖励池有钱
+        deal(TOKEN_WBNB, address(this), 10 ether);
+        ERC20(TOKEN_WBNB).approve(address(feeAllocation), type(uint256).max);
+        feeAllocation.rechargeRewardPool(TOKEN_WBNB, 1000000);
+
+        feeAllocation.mockSummarySwap(PRANK_ADDR, TOKEN_WBNB, 3000000);
+        vm.warp(block.timestamp + 86401);
+        feeAllocation.startNewPlan();
+    }
+
+    function testAllocationBonus_03() public {
+        // 按比例分配 人数不足size
+        deal(TOKEN_WBNB, address(this), 10 ether);
+        ERC20(TOKEN_WBNB).approve(address(feeAllocation), type(uint256).max);
+        feeAllocation.rechargeRewardPool(TOKEN_WBNB, 1000000);
+
+        vm.warp(block.timestamp + 86401);
+        feeAllocation.startNewPlan();
+    }
+
+    function testAllocationBonus_04() public {
+        // 按比例分配 人数大于size
+        deal(TOKEN_WBNB, address(this), 10 ether);
+        ERC20(TOKEN_WBNB).approve(address(feeAllocation), type(uint256).max);
+        feeAllocation.rechargeRewardPool(TOKEN_WBNB, 1000000);
+
+        console2.log("reward balance:", feeAllocation.rewardPool(TOKEN_WBNB));
+
+        feeAllocation.mockSummarySwap(PRANK_ADDR, TOKEN_WBNB, 1000000);
+        feeAllocation.mockSummarySwap(PRANK_ADDR_2, TOKEN_WBNB, 2000000);
+        feeAllocation.mockSummarySwap(PRANK_ADDR_3, TOKEN_WBNB, 3000000);
+        feeAllocation.mockSummarySwap(PRANK_ADDR_4, TOKEN_WBNB, 4000000);
+
+        vm.warp(block.timestamp + 86401);
+        feeAllocation.startNewPlan();
+    }
+
+    // 不同token， plan指定amount
+    function testAllocationBonus_05() public {
+        vm.warp(block.timestamp + 86401);
+        feeAllocation.startNewPlan();
+
+        bytes memory points = hex"1210";
+        feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 2, points, TOKEN_LINK, 100000);
+        feeAllocation.startNewPlan();
+
+        //管理员充值
+        deal(TOKEN_LINK, address(this), 10 ether);
+        ERC20(TOKEN_LINK).approve(address(feeAllocation), type(uint256).max);
+        feeAllocation.rechargeRewardPool(TOKEN_LINK, 1000000);
+
+        feeAllocation.mockSummarySwap(PRANK_ADDR, TOKEN_WBNB, 1000000);
+        feeAllocation.mockSummarySwap(PRANK_ADDR_2, TOKEN_WBNB, 2000000);
+        feeAllocation.mockSummarySwap(PRANK_ADDR_3, TOKEN_WBNB, 3000000);
+
+        vm.warp(block.timestamp + 86401);
+        feeAllocation.startNewPlan();
+
+        console2.log("no.1 balance:", feeAllocation.userRewardBalances(TOKEN_LINK, PRANK_ADDR_3));
+
+        //下一个计划  ;多个分配  奖励累计
+        points = hex"121008";
+        feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 3, points, TOKEN_LINK, 100000);
+        feeAllocation.startNewPlan();
+
+        //管理员充值
+        deal(TOKEN_LINK, address(this), 10 ether);
+        ERC20(TOKEN_LINK).approve(address(feeAllocation), type(uint256).max);
+        feeAllocation.rechargeRewardPool(TOKEN_LINK, 1000000);
+
+        feeAllocation.mockSummarySwap(PRANK_ADDR, TOKEN_WBNB, 1000000);
+        feeAllocation.mockSummarySwap(PRANK_ADDR_2, TOKEN_WBNB, 5000000);
+        feeAllocation.mockSummarySwap(PRANK_ADDR_3, TOKEN_LINK, 1 ether);
+
+        vm.warp(block.timestamp + 86401);
+        feeAllocation.startNewPlan();
+
+        console2.log("no.1 balance:", feeAllocation.userRewardBalances(TOKEN_LINK, PRANK_ADDR_3));
+        console2.log("no.2 balance:", feeAllocation.userRewardBalances(TOKEN_LINK, PRANK_ADDR_2));
     }
 }

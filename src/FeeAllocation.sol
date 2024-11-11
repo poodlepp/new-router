@@ -11,6 +11,7 @@ import "@openzeppelin/contracts/access/Ownable.sol";
 
 contract FeeAllocation is FeeSummary {
     error FeeAllocation_ConfigTokenParamIllegal();
+    error FeeAllocation_BonusNotEnough();
 
     using BipsLibrary for uint256;
     using SafeTransferLib for address;
@@ -55,6 +56,7 @@ contract FeeAllocation is FeeSummary {
     event TokenConfigUpdate(
         address indexed token, uint256 totalFee, uint256 platformFee, uint256 parentRate, uint256 maxLevel
     );
+    event AllocationBonusLog(uint256 indexed planId, address indexed token, address indexed user, uint256 userShare);
 
     constructor() Ownable(msg.sender) {}
 
@@ -197,6 +199,7 @@ contract FeeAllocation is FeeSummary {
      */
     function rechargeRewardPool(address token, uint256 amount) external onlyOwner {
         ERC20(token).safeTransferFrom(msg.sender, address(this), amount);
+        rewardPool[token] += amount;
         emit RewardOwnerRecharged(msg.sender, token, amount);
     }
 
@@ -270,9 +273,33 @@ contract FeeAllocation is FeeSummary {
         return true;
     }
 
-    function allocateBonus(address[] memory ranks, Plan storage plan) internal override {
-        //todo
-        // emit AllocationBonus
+    function allocateBonus(address[] memory ranks, Plan memory plan) internal override {
+        uint256 poolBalance = rewardPool[plan.token];
+        if (plan.amount > 0) {
+            if (poolBalance < plan.amount) {
+                revert FeeAllocation_BonusNotEnough();
+            }
+        } else {
+            if (poolBalance < 2) {
+                return;
+            }
+        }
+        uint256 totalBonus = poolBalance - 1;
+        uint256 totalPoints = 0;
+
+        for (uint256 i = 0; i < ranks.length; i++) {
+            totalPoints += uint8(plan.points[i]);
+        }
+
+        for (uint256 i = 0; i < ranks.length; i++) {
+            address user = ranks[i];
+            uint256 userShare = totalBonus * uint8(plan.points[i]) / totalPoints;
+            userRewardBalances[plan.token][user] += userShare;
+            poolBalance -= userShare;
+            emit AllocationBonusLog(plan.plan_id, plan.token, user, userShare);
+        }
+
+        rewardPool[plan.token] = poolBalance;
     }
 
     /**

@@ -118,7 +118,7 @@ contract FeeAllocationReceiveFeeTest is Test, Permit2SignatureHelpers {
 
     modifier addPlan() {
         bytes memory points = hex"120f0c";
-        feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 3, points, TOKEN_WBNB);
+        feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 3, points, TOKEN_WBNB, 0);
         _;
     }
 

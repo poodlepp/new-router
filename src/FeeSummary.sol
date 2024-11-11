@@ -34,6 +34,7 @@ abstract contract FeeSummary is Ownable {
         uint256 size;
         bytes points;
         address token;
+        uint256 amount;
         //待开启，失效，执行中，已结束
         StatusSet status;
     }
@@ -89,12 +90,16 @@ abstract contract FeeSummary is Ownable {
      * @param size The size or amount associated with the plan.
      * @param points The points data associated with the plan, provided as calldata.
      * @param token The address of the token associated with the plan.
+     * @param amount The amount associated with the plan, zero will be ok.
      */
-    function addPlan(uint256 startTime, uint256 endTime, uint256 size, bytes calldata points, address token)
-        external
-        onlyOwner
-        returns (uint256 new_plan_id)
-    {
+    function addPlan(
+        uint256 startTime,
+        uint256 endTime,
+        uint256 size,
+        bytes calldata points,
+        address token,
+        uint256 amount
+    ) external onlyOwner returns (uint256 new_plan_id) {
         if (endTime <= block.timestamp) {
             revert FeeSummary_EndTimeOfPlanIllegal();
         }
@@ -103,7 +108,7 @@ abstract contract FeeSummary is Ownable {
         }
         new_plan_id = ++s_newest_plan_id;
 
-        Plan memory plan = Plan(new_plan_id, startTime, endTime, size, points, token, StatusSet.Waiting);
+        Plan memory plan = Plan(new_plan_id, startTime, endTime, size, points, token, amount, StatusSet.Waiting);
         plans[new_plan_id] = plan;
         emit PlanAdded(new_plan_id, token, size, startTime, endTime);
     }
@@ -188,9 +193,9 @@ abstract contract FeeSummary is Ownable {
     /**
      * @dev Allocates bonus to the given ranks based on the specified plan.
      * @param ranks An array of addresses representing the ranks to allocate the bonus to.
-     * @param plan A storage reference to the Plan struct which contains the bonus allocation details.
+     * @param plan A Plan struct which contains the bonus allocation details.
      */
-    function allocateBonus(address[] memory ranks, Plan storage plan) internal virtual;
+    function allocateBonus(address[] memory ranks, Plan memory plan) internal virtual;
 
     /**
      * @dev update the summary of sender in usd.
@@ -288,9 +293,9 @@ abstract contract FeeSummary is Ownable {
     function clearRanking() internal {
         address head = ranking[RANK_HEAD].next;
         while (head != address(0)) {
-            Relation storage relation = ranking[head];
+            address tmp = ranking[head].next;
             delete ranking[head];
-            head = relation.next;
+            head = tmp;
         }
         ranking[RANK_HEAD].next = address(0);
         rank_tail = address(0);
@@ -304,8 +309,8 @@ abstract contract FeeSummary is Ownable {
      * @return The USD value of the given amount.
      */
     function _getUsdValue(FeedConfig memory feedConfig, uint256 amount) internal view returns (uint256) {
-        AggregatorV3Interface priceFeed = AggregatorV3Interface(feedConfig.feed);
-        (, int256 price,,,) = priceFeed.latestRoundData();
+        AggregatorV3Interface feed = AggregatorV3Interface(feedConfig.feed);
+        (, int256 price,,,) = feed.latestRoundData();
         // 1 ETH = 1000 USD
         // The returned value from Chainlink will be 1000 * 1e8
         // Most USD pairs have 8 decimals, so we will just pretend they all do

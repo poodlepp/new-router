@@ -48,7 +48,8 @@ contract Interactions is Script {
             block.timestamp + 60 * 60 * 24,
             4,
             points,
-            address(0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd)
+            address(0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd),
+            0
         );
 
         vm.stopBroadcast();

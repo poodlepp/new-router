@@ -30,19 +30,20 @@ contract FeeSummaryTest is Test, Permit2SignatureHelpers {
         bytes memory points = hex"120f0c";
         vm.expectEmit(true, true, true, true);
         emit FeeSummary.PlanAdded(1, TOKEN_WBNB, 3, block.timestamp, block.timestamp + 60 * 60 * 24);
-        planId = feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 3, points, TOKEN_WBNB);
+        planId = feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 3, points, TOKEN_WBNB, 0);
         assertEq(planId, 1, "first planId is wrong!");
 
         vm.expectEmit(true, true, true, true);
         emit FeeSummary.PlanAdded(2, TOKEN_WBNB, 3, block.timestamp + 100, block.timestamp + 60 * 60 * 24 + 100);
         planId =
-            feeAllocation.addPlan(block.timestamp + 100, block.timestamp + 60 * 60 * 24 + 100, 3, points, TOKEN_WBNB);
+            feeAllocation.addPlan(block.timestamp + 100, block.timestamp + 60 * 60 * 24 + 100, 3, points, TOKEN_WBNB, 0);
         assertEq(planId, 2, "second planId is wrong!");
     }
 
     function testPlan_disablePlan() public {
         bytes memory points = hex"120f0c";
-        uint256 planId = feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 3, points, TOKEN_WBNB);
+        uint256 planId =
+            feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 3, points, TOKEN_WBNB, 0);
 
         vm.expectEmit(true, true, true, true);
         emit FeeSummary.PlanDisabled(planId);
@@ -54,18 +55,18 @@ contract FeeSummaryTest is Test, Permit2SignatureHelpers {
 
     function testPlan_startNewPlan() public {
         bytes memory points = hex"120f0c";
-        uint256 plan_1 = feeAllocation.addPlan(block.timestamp, block.timestamp + DAY_SECONDS, 3, points, TOKEN_WBNB);
+        uint256 plan_1 = feeAllocation.addPlan(block.timestamp, block.timestamp + DAY_SECONDS, 3, points, TOKEN_WBNB, 0);
 
         uint256 plan_2 = feeAllocation.addPlan(
-            block.timestamp + (DAY_SECONDS * 3) / 2, block.timestamp + DAY_SECONDS * 2, 3, points, TOKEN_WBNB
+            block.timestamp + (DAY_SECONDS * 3) / 2, block.timestamp + DAY_SECONDS * 2, 3, points, TOKEN_WBNB, 0
         );
 
         uint256 plan_3 = feeAllocation.addPlan(
-            block.timestamp + (DAY_SECONDS * 5) / 2, block.timestamp + DAY_SECONDS * 3, 3, points, TOKEN_WBNB
+            block.timestamp + (DAY_SECONDS * 5) / 2, block.timestamp + DAY_SECONDS * 3, 3, points, TOKEN_WBNB, 0
         );
 
         uint256 plan_4 = feeAllocation.addPlan(
-            block.timestamp + (DAY_SECONDS * 7) / 2, block.timestamp + DAY_SECONDS * 4, 3, points, TOKEN_WBNB
+            block.timestamp + (DAY_SECONDS * 7) / 2, block.timestamp + DAY_SECONDS * 4, 3, points, TOKEN_WBNB, 0
         );
 
         //正常开启
@@ -121,9 +122,4 @@ contract FeeSummaryTest is Test, Permit2SignatureHelpers {
             "feed is wrong!"
         );
     }
-    // summarySwap
-    // rank
-    // usdValue
-
-    //todo allocateBonus
 }

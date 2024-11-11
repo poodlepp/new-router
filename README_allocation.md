@@ -41,6 +41,10 @@
   - 奖励池自动提取至owner账户
 
 
+## 重点概念介绍
+- 
+
+
 ## 合约接口介绍
 - universal-router router合约
   - 增加Commands.RECORD_BALANCE

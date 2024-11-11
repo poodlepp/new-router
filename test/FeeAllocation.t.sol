@@ -119,7 +119,5 @@ contract FeeAllocationTest is Test {
         result = feeAllocation.manageParent(address(0x37e9627A91DD13e453246856D58797Ad6583D762), PRANK_ADDR);
     }
 
-    //todo allocate tests
-
-    //todo  balanceOf
+    //balanceOf
 }
