@@ -16,7 +16,7 @@ import {ERC20} from "solmate/src/tokens/ERC20.sol";
 import {ActionConstants} from "pancake-v4-periphery/src/libraries/ActionConstants.sol";
 
 contract FeeManagerTest is Test, Permit2SignatureHelpers {
-    address constant PRANK_ADDR = 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266;
+    address constant PRANK_ADDR = 0xAb61cFE01832627Ad0eEd36BD6257fA2F46B9212;
     uint256 constant PRANK_KEY = 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80;
     address constant TOKEN_WBNB = 0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c;
     address constant TOKEN_LINK = 0xF8A0BF9cF54Bb92F17374d9e9A321E6a111a51bD; // tickspacing=2500

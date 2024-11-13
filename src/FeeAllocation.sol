@@ -9,6 +9,7 @@ import {ERC20} from "solmate/src/tokens/ERC20.sol";
 import {FeeSummary} from "./FeeSummary.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 
+//todo upgrade
 contract FeeAllocation is FeeSummary {
     error FeeAllocation_ConfigTokenParamIllegal();
     error FeeAllocation_BonusNotEnough();

@@ -42,24 +42,24 @@ contract DeployAllocationBscTestnet is Script {
 
         params = RouterParameters({
             permit2: 0x31c2F6fcFf4F8759b3Bd5Bf0e1084A055615c768,
-            weth9: 0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd,
-            v2Factory: 0x6725F303b657a9451d8BA641348b6761A6CC7a17,
+            weth9: 0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c,
+            v2Factory: 0xcA143Ce32Fe78f1f7019d7d551a6402fC5350c73,
             v3Factory: 0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865,
             v3Deployer: 0x41ff9AA7e16B8B1a8a8dc4f0eFacd93D02d071c9,
-            v2InitCodeHash: 0xd0d4c4cd0848c93cb4fd1f498d7013ee6bfb25783ea21593d5834f5d250ece66,
+            v2InitCodeHash: 0x00fb7f630766e6a796048ea87d01acd3068e8ff67d078148a3fa3f4a84f69bd5,
             v3InitCodeHash: 0x6ce8eb472fa82df5469c6ab6d485f17c3ad13c8cd7af59b3d4a8026c5ce0f7e2,
-            stableFactory: 0xe6A00f8b819244e8Ab9Ea930e46449C2F20B6609,
-            stableInfo: 0x0A548d59D04096Bc01206D58C3D63c478e1e06dB,
-            v4Vault: 0x0a125Bb36e409957Ed951eF1FBe20e81D682EAb6,
-            v4ClPoolManager: 0x26Ca53c8C5CE90E22aA1FadDA68AB9a08f7BA06f,
-            v4BinPoolManager: 0x1DF0be383e9d17DA4448E57712849aBE5b3Fa33b,
-            v3NFTPositionManager: 0x427bF5b37357632377eCbEC9de3626C71A5396c1,
-            v4ClPositionManager: 0x095bd2cf90ef113aa8c53904cE54C17f4583046d,
-            v4BinPositionManager: 0x26008c91a2D47147d6739db3fFd3598A27da859d,
+            stableFactory: 0x25a55f9f2279A54951133D503490342b50E5cd15,
+            stableInfo: 0xf3A6938945E68193271Cad8d6f79B1f878b16Eb1,
+            v4Vault: UNSUPPORTED_PROTOCOL,
+            v4ClPoolManager: UNSUPPORTED_PROTOCOL,
+            v4BinPoolManager: UNSUPPORTED_PROTOCOL,
+            v3NFTPositionManager: UNSUPPORTED_PROTOCOL,
+            v4ClPositionManager: UNSUPPORTED_PROTOCOL,
+            v4BinPositionManager: UNSUPPORTED_PROTOCOL,
             feeAllocation: address(feeAllocation)
         });
 
-        unsupported = address(0xe4da88F38C11C1450c720b8aDeDd94956610a4e5);
+        unsupported = address(0x2979d1ea8f04C60423eb7735Cc3ed1BF74b565b8);
 
         params = RouterParameters({
             permit2: mapUnsupported(params.permit2),
