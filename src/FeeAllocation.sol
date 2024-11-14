@@ -8,11 +8,13 @@ import {SafeTransferLib} from "solmate/src/utils/SafeTransferLib.sol";
 import {ERC20} from "solmate/src/tokens/ERC20.sol";
 import {FeeSummary} from "./FeeSummary.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
+import "forge-std/console2.sol";
 
 //todo upgrade
 contract FeeAllocation is FeeSummary {
     error FeeAllocation_ConfigTokenParamIllegal();
     error FeeAllocation_BonusNotEnough();
+    error FeeAllocation_InsufficientFee();
 
     using BipsLibrary for uint256;
     using SafeTransferLib for address;
@@ -79,10 +81,6 @@ contract FeeAllocation is FeeSummary {
 
         uint256 balanceBefore = balanceOf(token);
         uint256 allFee = amount.calculatePortion(tokenConfig.totalFee) / 100;
-        // 位置需要调整
-        IFeeAllocationCallback(msg.sender).feeCallback(token, payer, allFee);
-        //使用custom error
-        require(balanceBefore + uint256(allFee) <= balanceOf(token), "Insufficient Input Amount");
 
         // 平台手续费
         address ownerAddr = owner();
@@ -111,6 +109,11 @@ contract FeeAllocation is FeeSummary {
 
         // 统计交易额
         summarySwap(sender, token, amount);
+
+        IFeeAllocationCallback(msg.sender).feeCallback(token, payer, allFee);
+        if (balanceBefore + uint256(allFee) > balanceOf(token)) {
+            revert FeeAllocation_InsufficientFee();
+        }
     }
 
     /**
@@ -275,6 +278,7 @@ contract FeeAllocation is FeeSummary {
     }
 
     function allocateBonus(address[] memory ranks, Plan memory plan) internal override {
+        console2.log("allocateBonus ranks.length", ranks.length);
         uint256 poolBalance = rewardPool[plan.token];
         if (plan.amount > 0) {
             if (poolBalance < plan.amount) {
@@ -287,20 +291,24 @@ contract FeeAllocation is FeeSummary {
         }
         uint256 totalBonus = poolBalance - 1;
         uint256 totalPoints = 0;
-
+        console2.log("start for");
         for (uint256 i = 0; i < ranks.length; i++) {
+            console2.log("i {}, point {}", i, uint8(plan.points[i]));
             totalPoints += uint8(plan.points[i]);
         }
 
+        console2.log("start for2");
         for (uint256 i = 0; i < ranks.length; i++) {
             address user = ranks[i];
             uint256 userShare = totalBonus * uint8(plan.points[i]) / totalPoints;
+            console2.log("user {}, share {}", user, userShare);
             userRewardBalances[plan.token][user] += userShare;
             poolBalance -= userShare;
             emit AllocationBonusLog(plan.plan_id, plan.token, user, userShare);
         }
 
         rewardPool[plan.token] = poolBalance;
+        console2.log("allocate over");
     }
 
     /**

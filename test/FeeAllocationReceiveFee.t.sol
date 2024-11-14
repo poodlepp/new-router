@@ -4,7 +4,7 @@ pragma solidity ^0.8.26;
 import "forge-std/Test.sol";
 import {UniversalRouter} from "../src/UniversalRouter.sol";
 import {FeeAllocation} from "../src/FeeAllocation.sol";
-import {DemoReferral} from "../script/DemoReferral.s.sol";
+import {TestDeployScript} from "../script/TestDeployScript.s.sol";
 import "forge-std/Script.sol";
 import {WETH} from "solmate/src/tokens/WETH.sol";
 import {Commands} from "../src/libraries/Commands.sol";
@@ -14,22 +14,21 @@ import {IAllowanceTransfer} from "permit2/src/interfaces/IAllowanceTransfer.sol"
 import {Permit2SignatureHelpers} from "pancake-v4-periphery/test/shared/Permit2SignatureHelpers.sol";
 import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
 import {ERC20} from "solmate/src/tokens/ERC20.sol";
+import {HelperConfig} from "./HelperConfig.sol";
 
 contract FeeAllocationReceiveFeeTest is Test, Permit2SignatureHelpers {
-    address constant PRANK_ADDR = 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266;
-    uint256 constant PRANK_KEY = 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80;
+    address private PRANK_ADDR;
+    uint256 private PRANK_KEY;
 
-    address constant TOKEN_WBNB = 0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c;
-    address constant TOKEN_AVAX = 0x1CE0c2827e2eF14D5C4f29a091d735A204794041; // tickspacing=2500,10000
-    address constant TOKEN_USDC = 0x8965349fb649A33a30cbFDa057D8eC2C48AbE2A2;
-    address constant TOKEN_TRON = 0xCE7de646e7208a4Ef112cb6ed5038FA6cC6b12e3; // tickspacing=2500
-    address constant TOKEN_LINK = 0xF8A0BF9cF54Bb92F17374d9e9A321E6a111a51bD; // tickspacing=2500
-    address constant TOKEN_CAKE = 0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82; // tickspacing=2500
+    address private TOKEN_WBNB;
+    address private TOKEN_LINK;
+    address private TOKEN_CAKE;
 
-    DemoReferral demoReferral;
+    TestDeployScript testDeployScript;
     UniversalRouter router;
     FeeAllocation feeAllocation;
     RouterParameters params;
+    HelperConfig helperConfig;
 
     modifier prankUser(address user) {
         vm.startPrank(user);
@@ -39,32 +38,17 @@ contract FeeAllocationReceiveFeeTest is Test, Permit2SignatureHelpers {
 
     function setUp() public {
         vm.createSelectFork(vm.envString("FORK_URL"), 43588389);
-        demoReferral = new DemoReferral();
-        (router, feeAllocation, params) = demoReferral.run();
+        testDeployScript = new TestDeployScript();
+        (router, feeAllocation, params) = testDeployScript.run();
+        helperConfig = new HelperConfig();
 
-        vm.startPrank(PRANK_ADDR);
-        feeAllocation.manageParent(PRANK_ADDR, address(0x4A20F0eefc762a981f589107d3C3F698f4F032c0));
-        feeAllocation.manageParent(
-            address(0x4A20F0eefc762a981f589107d3C3F698f4F032c0), address(0x74c5F8C6ffe41AD4789602BDB9a48E6Cad623520)
-        );
-        feeAllocation.manageParent(
-            address(0x74c5F8C6ffe41AD4789602BDB9a48E6Cad623520), address(0xF7adcFbc7202b8BB2488c1c3E0FF93893CB3CC0c)
-        );
-        feeAllocation.manageParent(
-            address(0xF7adcFbc7202b8BB2488c1c3E0FF93893CB3CC0c), address(0x55d398326f99059fF775485246999027B3197955)
-        );
-
-        feeAllocation.configToken(address(TOKEN_WBNB), 100, 5000, 6600, 3);
-        feeAllocation.configToken(address(TOKEN_LINK), 100, 5000, 6600, 3);
-
-        vm.deal(PRANK_ADDR, 20 ether);
-        deal(TOKEN_WBNB, PRANK_ADDR, 10 ether);
-        deal(TOKEN_LINK, PRANK_ADDR, 10 ether);
-        deal(TOKEN_CAKE, PRANK_ADDR, 10 ether);
-        ERC20(TOKEN_WBNB).approve(address(params.permit2), type(uint256).max);
-        ERC20(TOKEN_LINK).approve(address(params.permit2), type(uint256).max);
-        ERC20(TOKEN_CAKE).approve(address(params.permit2), type(uint256).max);
-        vm.stopPrank();
+        // vm.startPrank(helperConfig.OWNER_ADDR());
+        helperConfig.configInit(feeAllocation, params);
+        PRANK_ADDR = helperConfig.PRANK_ADDR();
+        PRANK_KEY = helperConfig.PRANK_KEY();
+        TOKEN_WBNB = helperConfig.TOKEN_WBNB();
+        TOKEN_LINK = helperConfig.TOKEN_LINK();
+        TOKEN_CAKE = helperConfig.TOKEN_CAKE();
     }
 
     function testReceiveFee_01_bnb() public prankUser(PRANK_ADDR) {
@@ -116,13 +100,7 @@ contract FeeAllocationReceiveFeeTest is Test, Permit2SignatureHelpers {
         return abi.encode(permit, sig);
     }
 
-    modifier addPlan() {
-        bytes memory points = hex"120f0c";
-        feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 3, points, TOKEN_WBNB, 0);
-        _;
-    }
-
-    function testReceiveFee_04_summary() public prankUser(PRANK_ADDR) addPlan {
+    function testReceiveFee_04_summary() public prankUser(PRANK_ADDR) {
         IWETH9(TOKEN_WBNB).transfer(address(router), 1 ether);
 
         bytes memory commands = abi.encodePacked(bytes1(uint8(Commands.REFERRAL)));

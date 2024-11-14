@@ -6,7 +6,6 @@ import "forge-std/console2.sol";
 import {UniversalRouter} from "../src/UniversalRouter.sol";
 import {FeeAllocation} from "../src/FeeAllocation.sol";
 import {FeeSummary} from "../src/FeeSummary.sol";
-import {DemoReferral} from "../script/DemoReferral.s.sol";
 import {Commands} from "../src/libraries/Commands.sol";
 import {RouterParameters} from "../src/base/RouterImmutables.sol";
 import {IWETH9} from "../src/interfaces/IWETH9.sol";
@@ -15,15 +14,18 @@ import {Permit2SignatureHelpers} from "pancake-v4-periphery/test/shared/Permit2S
 import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
 import {ERC20} from "solmate/src/tokens/ERC20.sol";
 import {ActionConstants} from "pancake-v4-periphery/src/libraries/ActionConstants.sol";
+import {HelperConfig} from "./HelperConfig.sol";
 
 contract FeeSummaryTest is Test, Permit2SignatureHelpers {
-    address constant TOKEN_WBNB = 0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c;
+    address private TOKEN_WBNB = 0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c;
     uint256 constant DAY_SECONDS = 60 * 60 * 24;
 
     FeeAllocation feeAllocation;
 
     function setUp() public {
         feeAllocation = new FeeAllocation();
+        HelperConfig helperConfig = new HelperConfig();
+        TOKEN_WBNB = helperConfig.TOKEN_WBNB();
     }
 
     function testPlan_add() public returns (uint256 planId) {

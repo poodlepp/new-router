@@ -10,7 +10,7 @@ import {FeeAllocation} from "../src/FeeAllocation.sol";
 
 bytes32 constant SALT = bytes32(uint256(0x00000000000000000000000000000000000000005eb67581652632000a6cbedf));
 
-contract DemoReferral is Script {
+contract TestDeployScript is Script {
     RouterParameters internal params;
     address internal unsupported;
 

@@ -2,22 +2,13 @@
 pragma solidity ^0.8.26;
 
 import "forge-std/Test.sol";
-import {UniversalRouter} from "../src/UniversalRouter.sol";
 import {FeeAllocation} from "../src/FeeAllocation.sol";
-import {DemoReferral} from "../script/DemoReferral.s.sol";
 import "forge-std/Script.sol";
-import {WETH} from "solmate/src/tokens/WETH.sol";
-import {Commands} from "../src/libraries/Commands.sol";
-import {RouterParameters} from "../src/base/RouterImmutables.sol";
 
 contract FeeAllocationTest is Test {
     error ContractSizeTooLarge(uint256 diff);
 
-    address constant PRANK_ADDR = 0xAb61cFE01832627Ad0eEd36BD6257fA2F46B9212;
-
-    UniversalRouter router;
-    FeeAllocation feeAllocation;
-    RouterParameters params;
+    address constant PRANK_ADDR = 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266;
 
     function setUp() public {}
 
@@ -25,11 +16,6 @@ contract FeeAllocationTest is Test {
         vm.startPrank(PRANK_ADDR);
         _;
         vm.stopPrank();
-    }
-
-    modifier initContracts() {
-        (router, feeAllocation, params) = new DemoReferral().run();
-        _;
     }
 
     /**

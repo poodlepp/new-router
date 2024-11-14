@@ -6,7 +6,6 @@ import "forge-std/console2.sol";
 import {UniversalRouter} from "../src/UniversalRouter.sol";
 import {MockFeeAllocation} from "./mock/MockFeeAllocation.sol";
 import {FeeSummary} from "../src/FeeSummary.sol";
-import {DemoReferral} from "../script/DemoReferral.s.sol";
 import {Commands} from "../src/libraries/Commands.sol";
 import {RouterParameters} from "../src/base/RouterImmutables.sol";
 import {IWETH9} from "../src/interfaces/IWETH9.sol";
@@ -17,6 +16,7 @@ import {ERC20} from "solmate/src/tokens/ERC20.sol";
 import {ActionConstants} from "pancake-v4-periphery/src/libraries/ActionConstants.sol";
 
 contract FeeSummaryRankingTest is Test {
+    uint256 constant DAY_SECONDS = 60 * 60 * 24;
     address constant PRANK_ADDR = 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266;
     address constant PRANK_ADDR_2 = 0x70997970C51812dc3A010C7d01b50e0d17dc79C8;
     address constant PRANK_ADDR_3 = 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC;
@@ -35,8 +35,8 @@ contract FeeSummaryRankingTest is Test {
         feeAllocation.configToken(address(TOKEN_LINK), 100, 5000, 6600, 3);
         feeAllocation.configFeed(address(TOKEN_WBNB), address(0x0567F2323251f0Aab15c8dFb1967E4e8A7D42aeE), 10, 18);
         feeAllocation.configFeed(address(TOKEN_LINK), address(0xca236E327F629f9Fc2c30A4E95775EbF0B89fac8), 10, 18);
-        bytes memory points = hex"120f";
-        feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 2, points, TOKEN_WBNB, 0);
+        bytes memory points = hex"120f0a04";
+        feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 4, points, TOKEN_WBNB, 0);
         console2.log("first plan time:", block.timestamp);
 
         feeAllocation.startNewPlan();
@@ -225,11 +225,13 @@ contract FeeSummaryRankingTest is Test {
 
     // 不同token， plan指定amount
     function testAllocationBonus_05() public {
-        vm.warp(block.timestamp + 86401);
+        vm.warp(block.timestamp + DAY_SECONDS);
         feeAllocation.startNewPlan();
 
         bytes memory points = hex"1210";
-        feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 2, points, TOKEN_LINK, 100000);
+        feeAllocation.addPlan(
+            block.timestamp + DAY_SECONDS, block.timestamp + DAY_SECONDS * 2, 2, points, TOKEN_LINK, 100000
+        );
         feeAllocation.startNewPlan();
 
         //管理员充值
@@ -241,14 +243,16 @@ contract FeeSummaryRankingTest is Test {
         feeAllocation.mockSummarySwap(PRANK_ADDR_2, TOKEN_WBNB, 2000000);
         feeAllocation.mockSummarySwap(PRANK_ADDR_3, TOKEN_WBNB, 3000000);
 
-        vm.warp(block.timestamp + 86401);
+        vm.warp(block.timestamp + DAY_SECONDS * 2);
         feeAllocation.startNewPlan();
 
         console2.log("no.1 balance:", feeAllocation.userRewardBalances(TOKEN_LINK, PRANK_ADDR_3));
 
         //下一个计划  ;多个分配  奖励累计
         points = hex"121008";
-        feeAllocation.addPlan(block.timestamp, block.timestamp + 60 * 60 * 24, 3, points, TOKEN_LINK, 100000);
+        feeAllocation.addPlan(
+            block.timestamp + DAY_SECONDS * 2, block.timestamp + DAY_SECONDS * 3, 3, points, TOKEN_LINK, 100000
+        );
         feeAllocation.startNewPlan();
 
         //管理员充值
@@ -260,7 +264,7 @@ contract FeeSummaryRankingTest is Test {
         feeAllocation.mockSummarySwap(PRANK_ADDR_2, TOKEN_WBNB, 5000000);
         feeAllocation.mockSummarySwap(PRANK_ADDR_3, TOKEN_LINK, 1 ether);
 
-        vm.warp(block.timestamp + 86401);
+        vm.warp(block.timestamp + DAY_SECONDS * 3);
         feeAllocation.startNewPlan();
 
         console2.log("no.1 balance:", feeAllocation.userRewardBalances(TOKEN_LINK, PRANK_ADDR_3));

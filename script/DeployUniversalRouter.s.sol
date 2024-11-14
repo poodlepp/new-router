@@ -6,11 +6,12 @@ import "forge-std/Script.sol";
 import {RouterParameters} from "../src/base/RouterImmutables.sol";
 import {UnsupportedProtocol} from "../src/deploy/UnsupportedProtocol.sol";
 import {UniversalRouter} from "../src/UniversalRouter.sol";
+import {FeeAllocation} from "../src/FeeAllocation.sol";
 
 bytes32 constant SALT = bytes32(uint256(0x00000000000000000000000000000000000000005eb67581652632000a6cbedf));
 
 abstract contract DeployUniversalRouter is Script {
-    RouterParameters internal params;
+    RouterParameters public params;
     address internal unsupported;
 
     address constant UNSUPPORTED_PROTOCOL = address(0);
@@ -21,7 +22,10 @@ abstract contract DeployUniversalRouter is Script {
     // set values for params and unsupported
     function setUp() public virtual;
 
-    function run() external returns (UniversalRouter router) {
+    function run()
+        external
+        returns (UniversalRouter router, FeeAllocation feeAllocation, RouterParameters memory newParams)
+    {
         uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
         vm.startBroadcast(deployerPrivateKey);
 
@@ -32,6 +36,8 @@ abstract contract DeployUniversalRouter is Script {
             unsupported = address(new UnsupportedProtocol());
             console2.log("UnsupportedProtocol deployed:", unsupported);
         }
+
+        FeeAllocation newFeeAllocation = new FeeAllocation();
 
         params = RouterParameters({
             permit2: mapUnsupported(params.permit2),
@@ -49,12 +55,14 @@ abstract contract DeployUniversalRouter is Script {
             v3NFTPositionManager: mapUnsupported(params.v3NFTPositionManager),
             v4ClPositionManager: mapUnsupported(params.v4ClPositionManager),
             v4BinPositionManager: mapUnsupported(params.v4BinPositionManager),
-            feeAllocation: mapUnsupported(params.feeAllocation)
+            feeAllocation: address(newFeeAllocation)
         });
+        newParams = params;
 
         logParams();
 
         router = new UniversalRouter(params);
+        console2.log("FeeAllocation Deployed:", address(feeAllocation));
         console2.log("Universal Router Deployed:", address(router));
         vm.stopBroadcast();
     }
@@ -77,10 +85,13 @@ abstract contract DeployUniversalRouter is Script {
         console2.log("v3NFTPositionManager:", params.v3NFTPositionManager);
         console2.log("v4ClPositionManager:", params.v4ClPositionManager);
         console2.log("v4BinPositionManager:", params.v4BinPositionManager);
-        console2.log("feeAllocation:", params.feeAllocation);
     }
 
     function mapUnsupported(address protocol) internal view returns (address) {
         return protocol == address(0) ? unsupported : protocol;
+    }
+
+    function getParams() external view returns (RouterParameters memory) {
+        return params;
     }
 }
