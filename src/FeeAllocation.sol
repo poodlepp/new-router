@@ -8,7 +8,6 @@ import {SafeTransferLib} from "solmate/src/utils/SafeTransferLib.sol";
 import {ERC20} from "solmate/src/tokens/ERC20.sol";
 import {FeeSummary} from "./FeeSummary.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
-import "forge-std/console2.sol";
 
 //todo upgrade
 contract FeeAllocation is FeeSummary {
@@ -40,7 +39,11 @@ contract FeeAllocation is FeeSummary {
 
     //返利手续费 token->address->balance
     mapping(address => mapping(address => uint256)) public userBalances;
-    // 分配，提取，奖励
+    /**
+     * key: token address
+     * value: first 128bit for owner fee, second 128bit for reward pool
+     * 管理员手续费 + 奖励池balance
+     */
     mapping(address => uint256) public rewardPool;
     // 用户奖励
     mapping(address => mapping(address => uint256)) public userRewardBalances;
@@ -83,9 +86,7 @@ contract FeeAllocation is FeeSummary {
         uint256 allFee = amount.calculatePortion(tokenConfig.totalFee) / 100;
 
         // 平台手续费
-        address ownerAddr = owner();
         uint256 platFromFee = allFee.calculatePortion(tokenConfig.platformFee);
-        userBalances[token][ownerAddr] += platFromFee;
 
         // 按层级返利
         uint256 parentFee = allFee - platFromFee;
@@ -101,9 +102,7 @@ contract FeeAllocation is FeeSummary {
             parent = parentAddresses[parent];
             ++num;
         }
-
-        // 剩余部分放入奖励池
-        rewardPool[token] += parentFee;
+        updateRewardPool(token, uint128(platFromFee), uint128(parentFee));
 
         emit FeeReceived(sender, token, allFee, platFromFee, parentFee);
 
@@ -183,12 +182,14 @@ contract FeeAllocation is FeeSummary {
         if (token == address(0)) {
             return;
         }
-        uint256 balance = rewardPool[token];
+
+        (uint128 ownerFee, uint128 rewardFee) = getRewardPool(token);
+        uint128 balance = ownerFee + rewardFee;
         if (balance == 0 || balance == 1) {
             return;
         }
         //避免slot回收
-        rewardPool[token] = 1;
+        setRewardPool(token, 0, 1);
 
         ERC20(token).safeTransfer(msg.sender, balance - 1);
 
@@ -202,9 +203,31 @@ contract FeeAllocation is FeeSummary {
      * @param amount The amount of the token to be added to the reward pool.
      */
     function rechargeRewardPool(address token, uint256 amount) external onlyOwner {
-        ERC20(token).safeTransferFrom(msg.sender, address(this), amount);
-        rewardPool[token] += amount;
+        updateRewardPool(token, 0, uint128(amount));
         emit RewardOwnerRecharged(msg.sender, token, amount);
+        ERC20(token).safeTransferFrom(msg.sender, address(this), amount);
+    }
+
+    function updateRewardPool(address token, uint128 ownerFeeDelta, uint128 rewardFeeDelta)
+        internal
+        returns (uint256 rewardBalance)
+    {
+        (uint128 ownerFee, uint128 rewardFee) = getRewardPool(token);
+        ownerFee += ownerFeeDelta;
+        rewardFee += rewardFeeDelta;
+
+        rewardBalance = (ownerFee << 128) | rewardFee;
+        rewardPool[token] = rewardBalance;
+    }
+
+    function setRewardPool(address token, uint128 ownerFee, uint128 rewardFee) internal {
+        rewardPool[token] = (ownerFee << 128) | rewardFee;
+    }
+
+    function getRewardPool(address token) public view returns (uint128 ownerFee, uint128 rewardFee) {
+        uint256 amount = rewardPool[token];
+        ownerFee = uint128(amount >> 128);
+        rewardFee = uint128(amount);
     }
 
     /**
@@ -278,8 +301,7 @@ contract FeeAllocation is FeeSummary {
     }
 
     function allocateBonus(address[] memory ranks, Plan memory plan) internal override {
-        console2.log("allocateBonus ranks.length", ranks.length);
-        uint256 poolBalance = rewardPool[plan.token];
+        (uint128 ownerFee, uint256 poolBalance) = getRewardPool(plan.token);
         if (plan.amount > 0) {
             if (poolBalance < plan.amount) {
                 revert FeeAllocation_BonusNotEnough();
@@ -291,24 +313,19 @@ contract FeeAllocation is FeeSummary {
         }
         uint256 totalBonus = poolBalance - 1;
         uint256 totalPoints = 0;
-        console2.log("start for");
         for (uint256 i = 0; i < ranks.length; i++) {
-            console2.log("i {}, point {}", i, uint8(plan.points[i]));
             totalPoints += uint8(plan.points[i]);
         }
 
-        console2.log("start for2");
         for (uint256 i = 0; i < ranks.length; i++) {
             address user = ranks[i];
             uint256 userShare = totalBonus * uint8(plan.points[i]) / totalPoints;
-            console2.log("user {}, share {}", user, userShare);
             userRewardBalances[plan.token][user] += userShare;
             poolBalance -= userShare;
             emit AllocationBonusLog(plan.plan_id, plan.token, user, userShare);
         }
 
-        rewardPool[plan.token] = poolBalance;
-        console2.log("allocate over");
+        setRewardPool(plan.token, ownerFee, uint128(poolBalance));
     }
 
     /**

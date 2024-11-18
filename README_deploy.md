@@ -3,7 +3,7 @@
 **测试case**
 > 部分case为本地测试，部分case为vm.createSelectFork
 - 测试单个方法
-forge test --debug "testAllocationBonus_04()"
+forge test --match-test "testAllocationBonus_04()" -vvvvv
 - 测试单个文件
 forge test --match-contract FeeManagerTest -vvvvv
 - 测试全部cases

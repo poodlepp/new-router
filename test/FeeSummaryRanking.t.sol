@@ -234,10 +234,16 @@ contract FeeSummaryRankingTest is Test {
         );
         feeAllocation.startNewPlan();
 
+        (uint128 ownerFee, uint256 poolBalance) = feeAllocation.getRewardPool(TOKEN_LINK);
+        console2.log("ownerFee:", ownerFee, "poolBalance:", poolBalance);
+
         //管理员充值
         deal(TOKEN_LINK, address(this), 10 ether);
         ERC20(TOKEN_LINK).approve(address(feeAllocation), type(uint256).max);
         feeAllocation.rechargeRewardPool(TOKEN_LINK, 1000000);
+
+        (ownerFee, poolBalance) = feeAllocation.getRewardPool(TOKEN_LINK);
+        console2.log("ownerFee:", ownerFee, "poolBalance:", poolBalance);
 
         feeAllocation.mockSummarySwap(PRANK_ADDR, TOKEN_WBNB, 1000000);
         feeAllocation.mockSummarySwap(PRANK_ADDR_2, TOKEN_WBNB, 2000000);

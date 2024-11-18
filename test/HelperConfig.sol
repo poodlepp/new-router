@@ -18,6 +18,10 @@ contract HelperConfig is Test {
     address public OWNER_ADDR = 0xAb61cFE01832627Ad0eEd36BD6257fA2F46B9212;
     address public PRANK_ADDR = 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266;
     uint256 public PRANK_KEY = 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80;
+    address public PRANK_ADDR_2 = 0x70997970C51812dc3A010C7d01b50e0d17dc79C8;
+    address public PRANK_ADDR_3 = 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC;
+    address public PRANK_ADDR_4 = 0x90F79bf6EB2c4f870365E785982E1f101E93b906;
+    address public PRANK_ADDR_5 = 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65;
 
     address public PARENT_1 = 0x4A20F0eefc762a981f589107d3C3F698f4F032c0;
     address public PARENT_2 = 0x74c5F8C6ffe41AD4789602BDB9a48E6Cad623520;
@@ -72,5 +76,10 @@ contract HelperConfig is Test {
         ERC20(TOKEN_LINK).approve(address(params.permit2), type(uint256).max);
         ERC20(TOKEN_CAKE).approve(address(params.permit2), type(uint256).max);
         vm.stopPrank();
+
+        vm.deal(PRANK_ADDR_2, 100 ether);
+        vm.deal(PRANK_ADDR_3, 100 ether);
+        vm.deal(PRANK_ADDR_4, 100 ether);
+        vm.deal(PRANK_ADDR_5, 100 ether);
     }
 }

@@ -15,9 +15,17 @@ import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
 import {ERC20} from "solmate/src/tokens/ERC20.sol";
 import {ActionConstants} from "pancake-v4-periphery/src/libraries/ActionConstants.sol";
 import {HelperConfig} from "./HelperConfig.sol";
+/**
+ * case02 - 07  exactIn
+ * exactOut waiting...
+ */
 
 contract FeeManagerTest is Test, Permit2SignatureHelpers {
     address private PRANK_ADDR;
+    address private PRANK_ADDR_2;
+    address private PRANK_ADDR_3;
+    address private PRANK_ADDR_4;
+    address private PRANK_ADDR_5;
     uint256 private PRANK_KEY;
     address private TOKEN_WBNB;
     address private TOKEN_LINK;
@@ -44,6 +52,10 @@ contract FeeManagerTest is Test, Permit2SignatureHelpers {
         // vm.startPrank(helperConfig.OWNER_ADDR());
         helperConfig.configInit(feeAllocation, params);
         PRANK_ADDR = helperConfig.PRANK_ADDR();
+        PRANK_ADDR_2 = helperConfig.PRANK_ADDR_2();
+        PRANK_ADDR_3 = helperConfig.PRANK_ADDR_3();
+        PRANK_ADDR_4 = helperConfig.PRANK_ADDR_4();
+        PRANK_ADDR_5 = helperConfig.PRANK_ADDR_5();
         PRANK_KEY = helperConfig.PRANK_KEY();
         TOKEN_WBNB = helperConfig.TOKEN_WBNB();
         TOKEN_LINK = helperConfig.TOKEN_LINK();
@@ -59,6 +71,10 @@ contract FeeManagerTest is Test, Permit2SignatureHelpers {
         router.execute{value: 0.01 ether}(commands, inputs);
     }
 
+    /**
+     * 原生代币 swap to token
+     * payByIn
+     */
     function testManager_feeProcess_02() public prankUser(PRANK_ADDR) {
         bytes memory commands = abi.encodePacked(
             bytes1(uint8(Commands.WRAP_ETH)), bytes1(uint8(Commands.V3_SWAP_EXACT_IN)), bytes1(uint8(Commands.REFERRAL))
@@ -74,30 +90,58 @@ contract FeeManagerTest is Test, Permit2SignatureHelpers {
         // assert
     }
 
-    function testManager_feeProcess_05() public prankUser(PRANK_ADDR) {
+    /**
+     * 原生代币 swap to token
+     * payByOut
+     */
+    function testManager_feeProcess_05() public {
+        testManager_feeProcess_05_item(PRANK_ADDR);
+        testManager_feeProcess_05_item(PRANK_ADDR);
+        testManager_feeProcess_05_item(PRANK_ADDR_2);
+        testManager_feeProcess_05_item(PRANK_ADDR_2);
+        testManager_feeProcess_05_item(PRANK_ADDR_2);
+        testManager_feeProcess_05_item(PRANK_ADDR_3);
+        testManager_feeProcess_05_item(PRANK_ADDR_3);
+        testManager_feeProcess_05_item(PRANK_ADDR_3);
+        testManager_feeProcess_05_item(PRANK_ADDR_3);
+        testManager_feeProcess_05_item(PRANK_ADDR_4);
+        testManager_feeProcess_05_item(PRANK_ADDR_4);
+        testManager_feeProcess_05_item(PRANK_ADDR_4);
+        testManager_feeProcess_05_item(PRANK_ADDR_4);
+        testManager_feeProcess_05_item(PRANK_ADDR_5);
+        testManager_feeProcess_05_item(PRANK_ADDR_5);
+        testManager_feeProcess_05_item(PRANK_ADDR_5);
+        testManager_feeProcess_05_item(PRANK_ADDR_5);
+        testManager_feeProcess_05_item(PRANK_ADDR_5);
+    }
+
+    function testManager_feeProcess_05_item(address addr) internal prankUser(addr) {
         bytes memory commands = abi.encodePacked(
             bytes1(uint8(Commands.WRAP_ETH)),
             bytes1(uint8(Commands.RECORD_BALANCE)),
             bytes1(uint8(Commands.V3_SWAP_EXACT_IN)),
             bytes1(uint8(Commands.REFERRAL)),
-            bytes1(uint8(Commands.SWEEP))
+            bytes1(uint8(Commands.SWEEP)),
+            bytes1(uint8(Commands.UNWRAP_WETH))
         );
         // V3_SWAP_EXACT_IN
-        bytes[] memory inputs = new bytes[](5);
+        bytes[] memory inputs = new bytes[](6);
         inputs[0] = abi.encode(address(router), 1000000);
         inputs[1] = abi.encode(TOKEN_LINK, false);
         bytes memory path = abi.encodePacked(TOKEN_WBNB, uint24(500), TOKEN_LINK);
         inputs[2] = abi.encode(ActionConstants.ADDRESS_THIS, 900000, 0, path, false);
         inputs[3] = abi.encode(false, TOKEN_LINK, 0);
-        inputs[4] = abi.encode(TOKEN_LINK, PRANK_ADDR, 0);
+        inputs[4] = abi.encode(TOKEN_LINK, ActionConstants.MSG_SENDER, 0);
+        inputs[5] = abi.encode(ActionConstants.MSG_SENDER, 0);
         // vm.expectEmit();
-        router.execute{value: 10 ether}(commands, inputs);
-        router.execute{value: 10 ether}(commands, inputs);
-        router.execute{value: 10 ether}(commands, inputs);
         router.execute{value: 10 ether}(commands, inputs);
         // assert
     }
 
+    /**
+     * token swap to token
+     * pyaByIn
+     */
     function testManager_feeProcess_03() public prankUser(PRANK_ADDR) {
         IWETH9(TOKEN_WBNB).transfer(address(router), 1 ether);
 
@@ -113,6 +157,10 @@ contract FeeManagerTest is Test, Permit2SignatureHelpers {
         // assert
     }
 
+    /**
+     * token swap to token
+     * payByOut
+     */
     function testManager_feeProcess_06() public prankUser(PRANK_ADDR) {
         IWETH9(TOKEN_WBNB).transfer(address(router), 10 ether);
 
@@ -137,6 +185,10 @@ contract FeeManagerTest is Test, Permit2SignatureHelpers {
         console2.log("sender link balance  ", ERC20(TOKEN_LINK).balanceOf(PRANK_ADDR));
     }
 
+    /**
+     * token  swap to 原生代币
+     * payByIn
+     */
     function testManager_feeProcess_04() public prankUser(PRANK_ADDR) {
         bytes memory commands = abi.encodePacked(
             bytes1(uint8(Commands.PERMIT2_PERMIT)),
@@ -156,6 +208,10 @@ contract FeeManagerTest is Test, Permit2SignatureHelpers {
         // assert
     }
 
+    /**
+     * token  swap to 原生代币
+     * payByOut
+     */
     function testManager_feeProcess_07() public prankUser(PRANK_ADDR) {
         bytes memory commands = abi.encodePacked(
             bytes1(uint8(Commands.RECORD_BALANCE)),

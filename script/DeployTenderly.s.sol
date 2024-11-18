@@ -203,12 +203,12 @@ contract InteractionSwapCake is Script {
 
         // V3_SWAP_EXACT_IN
         bytes[] memory inputs = new bytes[](6);
-        inputs[0] = abi.encode(address(router), 10 ether);
+        inputs[0] = abi.encode(ActionConstants.ADDRESS_THIS, 10 ether);
         inputs[1] = abi.encode(TOKEN_CAKE, false);
         bytes memory path = abi.encodePacked(TOKEN_WBNB, uint24(100), TOKEN_CAKE);
         inputs[2] = abi.encode(ActionConstants.ADDRESS_THIS, 100000, 0, path, false);
         inputs[3] = abi.encode(false, TOKEN_CAKE, 0);
-        inputs[4] = abi.encode(TOKEN_CAKE, PRANK_ADDR, 0);
+        inputs[4] = abi.encode(TOKEN_CAKE, ActionConstants.MSG_SENDER, 0);
         inputs[5] = abi.encode(ActionConstants.MSG_SENDER, 0);
         // vm.expectEmit();
         router.execute{value: 10 ether}(commands, inputs);

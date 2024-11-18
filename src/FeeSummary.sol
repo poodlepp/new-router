@@ -8,7 +8,6 @@ import {IERC20Minimal} from "pancake-v4-core/src/interfaces/IERC20Minimal.sol";
 import {SafeTransferLib} from "solmate/src/utils/SafeTransferLib.sol";
 import {ERC20} from "solmate/src/tokens/ERC20.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
-import "forge-std/console2.sol";
 
 abstract contract FeeSummary is Ownable {
     error FeeSummary_EndTimeOfPlanIllegal();
@@ -101,7 +100,6 @@ abstract contract FeeSummary is Ownable {
         address token,
         uint256 amount
     ) external onlyOwner returns (uint256 new_plan_id) {
-        console2.log("endtime:", endTime, "block.timestamp:", block.timestamp);
         if (endTime <= block.timestamp) {
             revert FeeSummary_EndTimeOfPlanIllegal();
         }
@@ -128,11 +126,8 @@ abstract contract FeeSummary is Ownable {
     }
 
     function startNewPlan() external {
-        console2.log("startnewplan  current:", s_current_plan_id);
         uint256 current_id = s_current_plan_id;
         Plan storage plan = plans[current_id];
-        console2.log("plan ", plan.plan_id);
-        console2.log("status ", uint256(plan.status));
         if (plan.plan_id != 0) {
             if (plan.status == StatusSet.Useful) {
                 if (plan.endTime <= block.timestamp) {
@@ -148,11 +143,7 @@ abstract contract FeeSummary is Ownable {
         // start new plan
         while (true) {
             ++current_id;
-            console2.log("try new planid ", current_id);
             Plan storage nextPlan = plans[current_id];
-            console2.log("plan ", nextPlan.plan_id);
-            // console2.log("status ", nextPlan.status);
-            // console2.log("status ", nextPlan.status);
             if (nextPlan.plan_id == 0) {
                 break;
             }
@@ -226,7 +217,6 @@ abstract contract FeeSummary is Ownable {
             } else {
                 summary = (s_current_plan_id << 240) + usdValue;
             }
-            console2.log("sender summary:", summary);
 
             pri_summary[sender] = summary;
 
@@ -244,7 +234,6 @@ abstract contract FeeSummary is Ownable {
      * @param tail_summary The summary of tail address.
      */
     function updateRanking(address sender, uint256 summary, uint256 tail_summary) internal {
-        console2.log("update ranking");
         if (rank_size == 1) {
             ranking[RANK_HEAD].next = sender;
             ranking[sender] = Relation(RANK_HEAD, address(0));
@@ -255,10 +244,8 @@ abstract contract FeeSummary is Ownable {
 
         Relation memory start_relation = ranking[sender];
         if (start_relation.prev == RANK_HEAD) {
-            console2.log("prev is head");
             return;
         } else if (start_relation.prev != address(0)) {
-            console2.log("prev is not 0");
             if (pri_summary[start_relation.prev] < summary) {
                 ranking[start_relation.prev].next = start_relation.next;
                 if (start_relation.next != address(0)) {
@@ -270,7 +257,6 @@ abstract contract FeeSummary is Ownable {
                 return;
             }
         } else if (summary <= tail_summary) {
-            console2.log("new tail");
             Relation storage tail_relation = ranking[rank_tail];
             tail_relation.next = sender;
             ranking[sender] = Relation(rank_tail, address(0));
@@ -278,7 +264,6 @@ abstract contract FeeSummary is Ownable {
             ++rank_size;
             return;
         } else {
-            console2.log("need insert");
             start_relation = ranking[rank_tail];
             ++rank_size;
         }
