@@ -30,6 +30,8 @@ contract FeeAllocation is FeeSummary {
         uint256 maxLevel;
     }
 
+    // 管理员Fee 归集地址
+    address public feeCollector;
     // 返利关系
     mapping(address => address) public parentAddresses;
 
@@ -172,7 +174,7 @@ contract FeeAllocation is FeeSummary {
      * @dev This function can only be called by the contract owner.
      * @param token An array of addresses representing the tokens for which rewards are to be claimed.
      */
-    function claimRewardPoolMulti(address[] calldata token) external onlyOwner {
+    function claimRewardPoolMulti(address[] calldata token) external {
         for (uint256 i = 0; i < token.length; i++) {
             claimRewardPool(token[i]);
         }
@@ -191,9 +193,9 @@ contract FeeAllocation is FeeSummary {
         //避免slot回收
         setRewardPool(token, 0, 1);
 
-        ERC20(token).safeTransfer(msg.sender, balance - 1);
+        ERC20(token).safeTransfer(feeCollector, balance - 1);
 
-        emit RewardOwnerClaimed(msg.sender, token, balance - 1);
+        emit RewardOwnerClaimed(feeCollector, token, balance - 1);
     }
 
     /**
@@ -228,6 +230,10 @@ contract FeeAllocation is FeeSummary {
         uint256 amount = rewardPool[token];
         ownerFee = uint128(amount >> 128);
         rewardFee = uint128(amount);
+    }
+
+    function setFeeCollector(address collector) external onlyOwner {
+        feeCollector = collector;
     }
 
     /**
